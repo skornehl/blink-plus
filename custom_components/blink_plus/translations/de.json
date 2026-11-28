@@ -133,5 +133,80 @@
                                                                            }
                                                          }
                                           }
-                 }
+                 },
+    "entity":  {
+        "binary_sensor": {
+            "motion_detected": {
+                "name": "Bewegung"
+            },
+            "battery_low": {
+                "name": "Batterie"
+            },
+            "online": {
+                "name": "Verbindung"
+            }
+        },
+        "sensor": {
+            "temperature": {
+                "name": "Temperatur"
+            },
+            "battery_voltage": {
+                "name": "Batteriespannung"
+            },
+            "battery_level": {
+                "name": "Batteriestand (Blink-Balken)"
+            },
+            "wifi_strength": {
+                "name": "WLAN-Signal"
+            },
+            "sync_signal_strength": {
+                "name": "Sync-Signal (Blink-Balken)"
+            },
+            "last_record": {
+                "name": "Letzte Aufnahme"
+            },
+            "last_archived_clip": {
+                "name": "Zuletzt archivierter Clip"
+            }
+        },
+        "button": {
+            "snapshot": {
+                "name": "Bild aufnehmen"
+            },
+            "record": {
+                "name": "Lokalen Clip aufnehmen"
+            },
+            "pan_tilt_left": {
+                "name": "Nach links schwenken"
+            },
+            "pan_tilt_right": {
+                "name": "Nach rechts schwenken"
+            },
+            "pan_tilt_up": {
+                "name": "Nach oben neigen"
+            },
+            "pan_tilt_down": {
+                "name": "Nach unten neigen"
+            },
+            "pan_tilt_home": {
+                "name": "Ausgangsposition"
+            }
+        },
+        "switch": {
+            "motion_enabled": {
+                "name": "Bewegungserkennung"
+            },
+            "armed": {
+                "name": "Scharf"
+            }
+        },
+        "light": {
+            "floodlight": {
+                "name": "Flutlicht"
+            },
+            "spotlight": {
+                "name": "Strahler"
+            }
+        }
+    }
 }
