@@ -1,5 +1,11 @@
 # Blink Plus validation - 2026-11-10
 
+## 1.3.0 validation
+
+The integration suite passes 198 automated tests (43 unit, 155 Home Assistant), with five live groups skipped in normal runs, against the pinned blinkpy and the latest blinkpy. New tests cover the USB clip archive (copying once and oldest first, files already in the folder, retries, the per-run limit, pausing for a live view, deleting only provably archived clips, the dry run, the scheduled runs, administrator-only actions, an unknown clip URL, the memory across a restart), the optional alarm panel (off by default, arm and disarm, removal when turned off) and the `thumbnail_time` attribute.
+
+The USB clip archive needs a Sync Module 2 with a USB drive. It comes from an installation with two of them and no Blink plan, and was not live-tested on the owner's installation before release: copying and deleting clips have automated coverage only there. The live view link of the camera card has no automated test beyond a syntax check.
+
 ## 1.2.0 validation
 
 The integration suite passes 170 automated tests (42 unit, 128 Home Assistant), with five live groups skipped in normal runs, against the pinned blinkpy and the latest blinkpy. New tests cover the four blinkpy replacements (only Blink Plus's own connection is affected, a missing blinkpy method is skipped), no poll during a live view, Motion from the USB clip list, the four camera actions, the audio encoder, and the translation files (same keys and placeholders as English).

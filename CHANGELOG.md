@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-11-28
+
+USB clip archive, an optional alarm panel, live view links for the camera card and a `thumbnail_time` attribute. Contributed by Sebastian Kornehl (@skornehl). Everything new is off until it is set up; nothing changes for an existing installation.
 
 - USB clip archive: copies the clips on a Sync Module 2's USB drive into a folder (new options **USB clip archive folder**, **Archive every N minutes**, **Archive clips from the last N hours**), and can keep the drive small by deleting clips older than N days that are provably archived (**Delete archived USB clips older than N days**, default never). New actions `blink_plus.archive_clips` and `blink_plus.delete_usb_clips` (with `dry_run`; both for administrators only), and a **Last archived clip** sensor. See [USB clip archive](docs/CONFIGURATION.md#usb-clip-archive).
 - New option **Alarm panel per Blink system** (off by default): an alarm panel (`alarm_control_panel.<system>`, arm away / disarm) next to each system's **Armed** switch, for alarm cards, HomeKit and automations written for the built-in Blink integration. Turning it off again removes the panels.
