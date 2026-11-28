@@ -88,9 +88,34 @@ function page() {
   return {window, document, registry, run};
 }
 
-function hass(language) {
+// With renamed, the entity ids no longer end in the English names (a translated or renamed id);
+// the card then has to find its entities by their translation key.
+function hass(language, renamed = false) {
   const camera = "camera.front_door";
   const device = {device_id: "d1", platform: "blink_plus"};
+  const base = hassEntities(language, camera, device);
+  if (!renamed) return base;
+  const newId = (id) => id.replace(/_take_snapshot$/, "_bild").replace(/_record_local_clip$/, "_clip")
+    .replace(/_motion_detection$/, "_bewegungserkennung").replace(/_spotlight$/, "_strahler")
+    .replace(/_pan_tilt_(\w+)$/, "_schwenken_$1").replace(/_armed$/, "_scharf");
+  const keys = {_take_snapshot: "snapshot", _record_local_clip: "record", _motion_detection: "motion_enabled",
+    _spotlight: "spotlight", _armed: "armed"};
+  const keyOf = (id) => {
+    const tilt = id.match(/_pan_tilt_(\w+)$/);
+    if (tilt) return "pan_tilt_" + tilt[1];
+    const ending = Object.keys(keys).find((suffix) => id.endsWith(suffix));
+    return ending ? keys[ending] : undefined;
+  };
+  const entities = {};
+  const states = {};
+  for (const [id, entry] of Object.entries(base.entities)) {
+    entities[newId(id)] = {...entry, translation_key: keyOf(id)};
+  }
+  for (const [id, entry] of Object.entries(base.states)) states[newId(id)] = {...entry, entity_id: newId(id)};
+  return {...base, entities, states};
+}
+
+function hassEntities(language, camera, device) {
   const state = (entity_id, value, attributes = {}) => ({entity_id, state: value, attributes});
   return {
     locale: {language},
@@ -127,7 +152,7 @@ function hass(language) {
 }
 
 // What the three elements show for a language, with the translations loaded first or last.
-function shown(language, translationsFirst) {
+function shown(language, translationsFirst, renamed = false) {
   const {window, registry, run} = page();
   if (translationsFirst) run("blink-plus-i18n.js");
   run("blink-plus-ptt.js");
@@ -137,7 +162,7 @@ function shown(language, translationsFirst) {
   const card = new (registry.get("blink-plus-camera-card"))();
   card.setConfig({entity: "camera.front_door", autoplay: false});
   card.connectedCallback();
-  card.hass = hass(language);
+  card.hass = hass(language, renamed);
   // Draw the parts that only appear while video is playing (talk button, pan/tilt pad).
   card.live = true;
   card.played = true;
@@ -145,7 +170,7 @@ function shown(language, translationsFirst) {
 
   const panel = new (registry.get("blink-plus-panel"))();
   panel.connectedCallback();
-  panel.hass = hass(language);
+  panel.hass = hass(language, renamed);
 
   const talk = new (registry.get("blink-plus-ptt"))();
   talk.setConfig({entity: "camera.front_door"});
@@ -188,6 +213,14 @@ const german = shown("de", true);
 assert.match(german.card, /Neues Bild/);
 assert.match(german.panel, /Home: scharf/);
 assert.match(german.talk, /Zum Sprechen halten/);
+
+// Entity ids that do not end in the English names (translated or renamed): the card and the
+// sidebar page find the buttons, switches and light by their translation key.
+const renamed = shown("de", true, true);
+assert.match(renamed.card, /Bewegungserkennung: an/);
+assert.match(renamed.card, /Strahler: aus/);
+assert.match(renamed.card, /Nach oben neigen/);
+assert.match(renamed.panel, /Home: scharf/);
 
 // A language without translations stays English.
 assert.match(shown("nl", true).card, /New picture/);

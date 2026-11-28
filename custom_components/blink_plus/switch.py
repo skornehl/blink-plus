@@ -39,7 +39,7 @@ class MotionSwitch(BlinkEntity, SwitchEntity):
 
 class NetworkSwitch(CoordinatorEntity, SwitchEntity):
     _attr_has_entity_name = True
-    _attr_name = "Armed"
+    _attr_translation_key = "armed"
     _attr_icon = "mdi:shield-home"
 
     def __init__(self, coordinator, sync):
