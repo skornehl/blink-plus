@@ -120,7 +120,9 @@ class BlinkPlusPanel extends HTMLElement {
     }
 
     // Arm / disarm each Blink system
-    const switches = this.entitiesOf("switch").filter((id) => id.endsWith("_armed"));
+    const registry = hass.entities || {};
+    const switches = this.entitiesOf("switch").filter((id) =>
+      (registry[id] && registry[id].translation_key === "armed") || id.endsWith("_armed"));
     for (const [id, button] of this.armButtons) {
       if (!switches.includes(id)) { button.remove(); this.armButtons.delete(id); }
     }

@@ -76,7 +76,7 @@ class BlinkArchiveSensor(SensorEntity):
     """When the USB clip archive last saved a clip, with what it did."""
 
     _attr_has_entity_name = True
-    _attr_name = "Last archived clip"
+    _attr_translation_key = "last_archived_clip"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_icon = "mdi:archive-arrow-down"
     _attr_should_poll = False

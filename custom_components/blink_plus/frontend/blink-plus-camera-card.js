@@ -244,6 +244,9 @@ class BlinkPlusCameraCard extends HTMLElement {
     const registry = hass.entities || {};
     const device = registry[camera] && registry[camera].device_id;
     const sameDevice = (id) => (device ? registry[id] && registry[id].device_id === device : id.split(".")[1].startsWith(objectId));
+    // Entities are found by their translation key, so translated or renamed entity ids still match;
+    // the English id ending is the fallback when the registry does not carry the key.
+    const keyOf = (id) => (registry[id] && registry[id].translation_key) || null;
     const ids = Object.keys(hass.states);
     let light = null;
     if (this.config.light === false) light = null;
@@ -253,19 +256,22 @@ class BlinkPlusCameraCard extends HTMLElement {
     if (this.config.pan_tilt !== false) {
       const buttons = {};
       for (const [action] of PAN_TILT) {
-        const id = ids.find((candidate) => candidate.startsWith("button.") && candidate.endsWith("_pan_tilt_" + action) && sameDevice(candidate));
+        const id = ids.find((candidate) => candidate.startsWith("button.") && sameDevice(candidate) &&
+          (keyOf(candidate) === "pan_tilt_" + action || candidate.endsWith("_pan_tilt_" + action)));
         if (id) buttons[action] = id;
       }
       if (Object.keys(buttons).length === PAN_TILT.length) panTilt = buttons;
     }
     const mine = ids.filter(sameDevice);
-    const ending = (domain, suffix) => mine.find((id) => id.startsWith(domain + ".") && id.endsWith(suffix)) || null;
+    const ending = (domain, key, suffix) =>
+      mine.find((id) => id.startsWith(domain + ".") && keyOf(id) === key) ||
+      mine.find((id) => id.startsWith(domain + ".") && id.endsWith(suffix)) || null;
     this.found = {
       light,
       panTilt,
-      snapshot: ending("button", "_take_snapshot"),
-      record: ending("button", "_record_local_clip"),
-      motion: ending("switch", "_motion_detection"),
+      snapshot: ending("button", "snapshot", "_take_snapshot"),
+      record: ending("button", "record", "_record_local_clip"),
+      motion: ending("switch", "motion_enabled", "_motion_detection"),
       // Only with the device registry at hand: entity names alone could pull in another device's readings.
       readings: device ? mine.filter((id) => id.startsWith("sensor.") || id.startsWith("binary_sensor.")).sort() : [],
     };
@@ -314,7 +320,9 @@ class BlinkPlusCameraCard extends HTMLElement {
     this.lightBox.hidden = !lamp;
     if (lamp) {
       const on = lamp.state === "on";
-      const kind = light.endsWith("_spotlight") ? "Spotlight" : light.endsWith("_floodlight") ? "Floodlight" : "Light";
+      const lightKey = (hass.entities && hass.entities[light] && hass.entities[light].translation_key) || "";
+      const kind = lightKey === "spotlight" || light.endsWith("_spotlight") ? "Spotlight"
+        : lightKey === "floodlight" || light.endsWith("_floodlight") ? "Floodlight" : "Light";
       this.lightIcon.setAttribute("icon", this.config.light_icon ||
         (kind === "Spotlight" ? "mdi:spotlight-beam" : kind === "Floodlight" ? "mdi:light-flood-down" : "mdi:lightbulb"));
       this.lightButton.classList.toggle("on", on);

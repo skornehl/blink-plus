@@ -133,5 +133,80 @@
                                                                            }
                                                          }
                                           }
-                 }
+                 },
+    "entity":  {
+        "binary_sensor": {
+            "motion_detected": {
+                "name": "Motion"
+            },
+            "battery_low": {
+                "name": "Battery"
+            },
+            "online": {
+                "name": "Connectivity"
+            }
+        },
+        "sensor": {
+            "temperature": {
+                "name": "Temperature"
+            },
+            "battery_voltage": {
+                "name": "Battery voltage"
+            },
+            "battery_level": {
+                "name": "Battery level (Blink bars)"
+            },
+            "wifi_strength": {
+                "name": "Wi-Fi signal"
+            },
+            "sync_signal_strength": {
+                "name": "Sync signal (Blink bars)"
+            },
+            "last_record": {
+                "name": "Last recording"
+            },
+            "last_archived_clip": {
+                "name": "Last archived clip"
+            }
+        },
+        "button": {
+            "snapshot": {
+                "name": "Take snapshot"
+            },
+            "record": {
+                "name": "Record local clip"
+            },
+            "pan_tilt_left": {
+                "name": "Pan/tilt left"
+            },
+            "pan_tilt_right": {
+                "name": "Pan/tilt right"
+            },
+            "pan_tilt_up": {
+                "name": "Pan/tilt up"
+            },
+            "pan_tilt_down": {
+                "name": "Pan/tilt down"
+            },
+            "pan_tilt_home": {
+                "name": "Pan/tilt home"
+            }
+        },
+        "switch": {
+            "motion_enabled": {
+                "name": "Motion detection"
+            },
+            "armed": {
+                "name": "Armed"
+            }
+        },
+        "light": {
+            "floodlight": {
+                "name": "Floodlight"
+            },
+            "spotlight": {
+                "name": "Spotlight"
+            }
+        }
+    }
 }
