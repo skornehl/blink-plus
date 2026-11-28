@@ -1,12 +1,12 @@
 # Two-way talk
 
-Blink Plus 0.2.0 adds authenticated audio transmission to a camera during live view. Talk was verified with a Mini-class camera using a test tone and an owner's voice through a custom browser dashboard, including an independent session with the Blink app closed.
+Blink Plus adds authenticated audio transmission to a camera during live view. Talk was verified with a Mini-class camera using a test tone and an owner's voice through a custom browser dashboard, including an independent session with the Blink app closed.
 
-Blink Plus 0.3.0 includes a [native HA microphone button](NATIVE_PTT.md). This guide describes the HTTP API for other compatible clients, which supply their own microphone capture and Talk button. HACS installs the Home Assistant integration and its talk API. A separate custom dashboard also verified the HTTP path. The HTTP interface is available for client developers and command-line use.
+Blink Plus includes a [native HA microphone button](NATIVE_PTT.md). This guide describes the HTTP API for other compatible clients, which supply their own microphone capture and Talk button. HACS installs the Home Assistant integration and its talk API. A separate custom dashboard also verified the HTTP path. The HTTP interface is available for client developers and command-line use.
 
 ## Update and prerequisites
 
-1. Download Blink Plus 0.2.0 in HACS / Marketplace and restart Home Assistant.
+1. Download Blink Plus in HACS / Marketplace and restart Home Assistant.
 2. Keep **Live view** enabled in the integration's Configure menu.
 3. Find the integration's camera entity, for example camera.example_camera.
 4. Open that camera's live video and wait until it plays. Keep the viewer open throughout talk.

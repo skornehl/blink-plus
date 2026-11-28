@@ -1,14 +1,14 @@
 # Home Assistant dashboard push-to-talk
 
-Blink Plus 0.3.0 adds a microphone button directly to an HA dashboard camera view. It uses the signed-in HA user's connection and encodes microphone audio inside Blink Plus.
+Blink Plus adds a microphone button directly to an HA dashboard camera view. It uses the signed-in HA user's connection and encodes microphone audio inside Blink Plus.
 
 From 1.1.0 the [Blink Plus camera card and sidebar page](DASHBOARD.md) include Hold to talk and need no setup; the integration also loads this element by itself, so the resource step below is only needed on older versions. The rest of this page is for placing the button by hand in your own card.
 
 ## Add the resource
 
-After installing 0.3.0 or newer and restarting HA, open Settings > Dashboards > Resources. Advanced mode may be needed to show Resources.
+After installing Blink Plus and restarting HA, open Settings > Dashboards > Resources. Advanced mode may be needed to show Resources.
 
-Add /blink_plus/frontend/blink-plus-ptt.js?v=0.3.0 as a JavaScript module. Refresh the dashboard after adding or updating the resource.
+Add /blink_plus/frontend/blink-plus-ptt.js?v=1.5.0 as a JavaScript module. Refresh the dashboard after adding or updating the resource.
 
 ## Place it over live video
 
