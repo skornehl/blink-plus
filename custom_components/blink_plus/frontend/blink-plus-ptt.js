@@ -1,4 +1,16 @@
 // Native Home Assistant picture-element and card for Blink Plus push-to-talk.
+
+// Text in the language of the Home Assistant user profile (blink-plus-i18n.js); English otherwise.
+function tr(hass, text, values) {
+  const language = String((hass && ((hass.locale && hass.locale.language) || hass.language)) || "en");
+  const all = window.blinkPlusTranslations || {};
+  const table = all[language] || all[language.split("-")[0]] || {};
+  let out = typeof table[text] === "string" ? table[text] : text;
+  for (const key of Object.keys(values || {})) out = out.replace("{" + key + "}", values[key]);
+  return out;
+}
+if (!window.blinkPlusTranslations) import("./blink-plus-i18n.js").catch(() => {});
+
 class BlinkPlusPTT extends HTMLElement {
   constructor() {
     super();
@@ -23,6 +35,7 @@ class BlinkPlusPTT extends HTMLElement {
       window.AudioContext && window.AudioWorkletNode);
     this.release = () => this.end();
     this.visibilityChanged = () => { if (document.hidden) this.end(); };
+    this.onTranslations = () => this.paint();
     this.button.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -66,6 +79,7 @@ class BlinkPlusPTT extends HTMLElement {
     window.addEventListener("blur", this.release);
     window.addEventListener("pagehide", this.release);
     document.addEventListener("visibilitychange", this.visibilityChanged);
+    window.addEventListener("blink-plus-translations", this.onTranslations);
     this.paint();
   }
   disconnectedCallback() {
@@ -74,6 +88,7 @@ class BlinkPlusPTT extends HTMLElement {
     window.removeEventListener("blur", this.release);
     window.removeEventListener("pagehide", this.release);
     document.removeEventListener("visibilitychange", this.visibilityChanged);
+    window.removeEventListener("blink-plus-translations", this.onTranslations);
   }
   getCardSize() { return 1; }
   paint(message) {
@@ -81,9 +96,11 @@ class BlinkPlusPTT extends HTMLElement {
     const available = this._hass?.states[this.config?.entity];
     this.button.disabled = !this.supported || !available || available.state === "unavailable" || !!this.closing;
     this.button.setAttribute("aria-pressed", this.current ? "true" : "false");
-    this.label.textContent = this.current ? "Release to stop" : this.closing ? "Finishing..." : "Hold to talk";
-    this.status.textContent = !window.isSecureContext ? "Open HA over HTTPS to use the microphone" :
-      !this.supported ? "Microphone capture is unavailable in this browser" : this.message || "";
+    // this.message is English (or a message from Home Assistant); shown translated where known.
+    const hass = this._hass;
+    this.label.textContent = this.current ? tr(hass, "Release to stop") : this.closing ? tr(hass, "Finishing...") : tr(hass, "Hold to talk");
+    this.status.textContent = !window.isSecureContext ? tr(hass, "Open HA over HTTPS to use the microphone") :
+      !this.supported ? tr(hass, "Microphone capture is unavailable in this browser") : this.message ? tr(hass, this.message) : "";
   }
   end(message = "") {
     const press = this.current;

@@ -26,3 +26,12 @@ The normal suite uses no Blink account. The `test_*_manual.py` groups require ex
 6. Verify release/tag targets and assets. Never silently retag an existing release.
 
 Blink Plus has been in the HACS default catalog since 2026-11-16 (hacs/default#13872). The README leads with the catalog search and keeps the custom-repository steps as a fallback; keep it that way.
+
+## Translations
+
+A language has two parts:
+
+1. **Setup dialogs, options and actions:** copy `custom_components/blink_plus/translations/en.json` to `<language code>.json` (for example `es.json`) and translate the values. Keep the keys and anything in `{braces}`.
+2. **Camera card, sidebar page and Hold to talk button:** in `custom_components/blink_plus/frontend/blink-plus-i18n.js`, copy one language block, change its language code and translate the right-hand side. The English text on the left is the key and must stay as it is. The block has to remain plain JSON (double quotes, no comments, no trailing commas).
+
+`python -m unittest discover -s tests -v` checks that every language has every text and the same placeholders, and `node tests/frontend_smoke.js` draws the card with a fake page. Entity names and error messages from Home Assistant itself are not translated.

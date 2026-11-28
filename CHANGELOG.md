@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- French translation of the setup dialogs, the options and the actions.
+- The camera card, the Blink Plus sidebar page and the Hold to talk button follow the language of the Home Assistant user profile. French and German are included; other languages stay English. The text is in `frontend/blink-plus-i18n.js`, so a translation is kept across updates once it is part of Blink Plus. Entity names and messages from Home Assistant itself stay English.
+
 ## 1.3.0 - 2026-11-28
 
 USB clip archive, an optional alarm panel, live view links for the camera card and a `thumbnail_time` attribute. Contributed by Sebastian Kornehl (@skornehl). Everything new is off until it is set up; nothing changes for an existing installation.

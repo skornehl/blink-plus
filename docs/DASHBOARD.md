@@ -72,6 +72,10 @@ The integration registers its script with Home Assistant's frontend when it star
 
 hls.js is included unmodified under the Apache License 2.0 (`custom_components/blink_plus/frontend/hls.LICENSE`).
 
+## Language
+
+The card, the sidebar page and the Hold to talk button show their text in the language of your Home Assistant user profile when Blink Plus has it (English, German, French). Other languages stay English. Entity names, and so the names of the readings that are not Blink Plus's own, are shown as Home Assistant has them. See [Contributing](../CONTRIBUTING.md#translations) to add a language.
+
 ## Open a camera from a notification
 
 A card with `autoplay: false` waits for a tap, so opening the dashboard never wakes a camera. A link with `?camera=<camera entity>&live=1` starts that card's live view right away. The link has to name the camera; `live=1` alone starts nothing. For a doorbell notification on the Companion app:
