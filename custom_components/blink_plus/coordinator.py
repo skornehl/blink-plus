@@ -35,7 +35,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 import logging
 
+from .blinkpy_patches import apply_blinkpy_patches
 from .const import DEFAULTS, DOMAIN
+from .live_hold import LiveHold, live_status
 from .transport import NativeRelay
 from .cloud import CloudClips
 
@@ -82,6 +84,37 @@ def newest_clips(rows):
         if name not in newest or when > newest[name]:
             newest[name] = when
     return newest
+
+
+def newest_usb_clips(items, since=None):
+    """Camera name -> start of its newest clip in a Sync Module's USB clip list.
+
+    Clips that started before ``since`` are left out, so the clips already on the
+    drive when Home Assistant starts are not reported as new motion.
+    """
+    newest = {}
+    for item in items or ():
+        try:
+            name, when = item.name, item.created_at
+        except AttributeError:
+            continue
+        if not isinstance(name, str) or not isinstance(when, datetime):
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        if since is not None and when < since:
+            continue
+        if name not in newest or when > newest[name]:
+            newest[name] = when
+    return newest
+
+
+def usb_clip_lists(api):
+    """The USB clip list each Sync Module last read, as blinkpy keeps it."""
+    for sync in (getattr(api, "sync", None) or {}).values():
+        storage = getattr(sync, "_local_storage", None)
+        if isinstance(storage, dict) and storage.get("manifest"):
+            yield storage["manifest"]
 
 
 def blink_busy(result):
@@ -191,8 +224,14 @@ class BlinkCoordinator(DataUpdateCoordinator):
             session=async_get_clientsession(hass),
             callback=self.save_tokens,
         )
+        # Marks this Blink instance for the load reductions in blinkpy_patches.py:
+        # how often to read a Sync Module's USB clip list (0 = never).
+        self.api.blink_plus_usb_clip_minutes = self.options["usb_clip_minutes"]
+        self.load_reductions = apply_blinkpy_patches()
         self.cloud = CloudClips(hass, self.api, self.options, self.auth_error)
         self.relays = {}
+        # Per camera serial: the hold that blink_plus.start_live_view keeps open.
+        self.holds = {}
         # Per camera serial: callbacks told the lamp state a live session reports. Kept here so a
         # light entity can listen without creating a relay (none exists while live video is off).
         self.light_listeners = {}
@@ -201,6 +240,8 @@ class BlinkCoordinator(DataUpdateCoordinator):
         self.local_recordings = {}
         # Camera name -> start of the newest clip Blink has listed for it.
         self.clip_times = {}
+        # USB clips that started before this are already on the drive, not new motion.
+        self.started_at = datetime.now(timezone.utc)
         self.control_lock = asyncio.Lock()
         super().__init__(
             hass,
@@ -273,6 +314,9 @@ class BlinkCoordinator(DataUpdateCoordinator):
                         < self.options["scan_interval"] + REFRESH_MARGIN_SECONDS
                     ):
                         await self._refresh_tokens()
+                    if self.data is not None and self.live_active():
+                        # The Sync Module is busy with the live view; leave it alone.
+                        return self.data
                     await self.api.refresh()
         except REAUTH_ERRORS as err:
             raise ConfigEntryAuthFailed("Blink authentication expired") from err
@@ -281,6 +325,11 @@ class BlinkCoordinator(DataUpdateCoordinator):
         await self.note_clips()
         return {str(c.serial): c.attributes for c in self.api.cameras.values()}
 
+    def _remember_clips(self, found):
+        for name, when in found.items():
+            if name not in self.clip_times or when > self.clip_times[name]:
+                self.clip_times[name] = when
+
     async def note_clips(self):
         """Remember each camera's newest clip; the motion sensors compare against it.
 
@@ -288,7 +337,13 @@ class BlinkCoordinator(DataUpdateCoordinator):
         clip Blink lists late, or one followed by a second refresh before Home
         Assistant is told, never showed as motion. A failed request keeps the
         earlier answer and never fails the poll.
+
+        Without a Blink plan the cloud list stays empty and clips only exist on a
+        Sync Module's USB drive. Their list is read by blinkpy's refresh when
+        "Read the USB clip list every N minutes" is on; it is used here as well.
         """
+        for items in usb_clip_lists(self.api):
+            self._remember_clips(newest_usb_clips(items, self.started_at))
         try:
             async with asyncio.timeout(CLIP_TIMEOUT_SECONDS):
                 data = await blink_api.request_videos(
@@ -299,10 +354,13 @@ class BlinkCoordinator(DataUpdateCoordinator):
                 "Blink clip check failed (%s)", type(err).__name__
             )
             return
-        found = newest_clips(data.get("media") if isinstance(data, dict) else None)
-        for name, when in found.items():
-            if name not in self.clip_times or when > self.clip_times[name]:
-                self.clip_times[name] = when
+        self._remember_clips(
+            newest_clips(data.get("media") if isinstance(data, dict) else None)
+        )
+
+    def live_active(self):
+        """Whether any camera of this account is starting or showing a live view."""
+        return any(relay.runner is not None for relay in self.relays.values())
 
     def relay(self, camera):
         key = str(camera.serial)
@@ -317,6 +375,45 @@ class BlinkCoordinator(DataUpdateCoordinator):
                 key, set()
             )
         return self.relays[key]
+
+    async def start_hold(self, camera, seconds):
+        """Open the camera's live view (or keep it open) for ``seconds``.
+
+        Returns at once with the state; ``state`` turns to ``streaming`` once the
+        camera sends video. A camera in cooldown is not touched.
+        """
+        key = str(camera.serial)
+        relay = self.relay(camera)
+        seconds = max(1, min(int(seconds), self.options["max_live_seconds"]))
+        hold = self.holds.get(key)
+        status = live_status(relay, hold)
+        if status["cooldown_s"] > 0:
+            return status
+        if hold is not None and hold.running:
+            hold.extend(seconds)
+        else:
+            hold = self.holds[key] = LiveHold(relay, seconds)
+            hold.start(
+                lambda coro: self.hass.async_create_background_task(
+                    coro, f"Blink Plus live view hold {camera.name}"
+                )
+            )
+            # Let it connect, so the answer already says "starting".
+            for _ in range(10):
+                await asyncio.sleep(0.05)
+                if relay.runner is not None or not hold.running:
+                    break
+        return live_status(relay, hold)
+
+    async def stop_hold(self, camera, end_session=False):
+        """End start_live_view's hold; with end_session also any open session."""
+        key = str(camera.serial)
+        hold = self.holds.pop(key, None)
+        if hold is not None:
+            await hold.stop()
+        relay = self.relays.get(key)
+        if end_session and relay is not None and relay.runner is not None:
+            relay.runner.cancel()
 
     async def command(self, operation, *args, timeout=60):
         """Serialize requests and their refresh; keep upstream details out of UI errors."""
@@ -468,6 +565,8 @@ class BlinkCoordinator(DataUpdateCoordinator):
             self.recording.discard(key)
 
     async def close(self):
+        await asyncio.gather(*(hold.stop() for hold in self.holds.values()))
+        self.holds.clear()
         await self.async_shutdown()
         await self.cloud.close()
         await asyncio.gather(*(relay.close() for relay in self.relays.values()))

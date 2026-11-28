@@ -4,10 +4,26 @@ All integration settings are available from **Settings > Devices & services > Bl
 
 ## Polling and live video
 
-- **Polling interval:** 300 seconds by default; range 60-3600. Controls refresh state after commands; motion otherwise follows polling (see [Motion sensors](#motion-sensors)).
+- **Polling interval:** 300 seconds by default; range 30-3600. Controls refresh state after commands; motion otherwise follows polling (see [Motion sensors](#motion-sensors)). Polling reads Blink's cloud and does not ask the Sync Module for anything (see [Sync Module load](#sync-module-load)).
+- **Read the USB clip list every N minutes:** 0 (never) by default; range 0-1440. Only matters for a Sync Module 2 with a USB drive.
 - **Live view enabled:** on by default. Disable to prevent new live streams and local recordings.
 - **Maximum live duration:** 120 seconds; range 15-300.
 - **Reconnect cooldown:** 30 seconds; range 5-300. Applies after a session reaches its time limit, fails, or is ended by the camera, so a player that keeps reconnecting cannot wake the camera repeatedly. Closing live view normally does not start the cooldown.
+
+## Sync Module load
+
+A Sync Module works on one request at a time. While it is busy, the Blink app shows "system busy" and live view can fail. Blink Plus keeps its polling away from the module:
+
+| On every poll, blinkpy would | Blink Plus instead |
+|---|---|
+| Ask the module for the network state (armed, online) | Takes it from Blink's overview, which the same poll already loads |
+| Ask a Sync Module 2 for its USB clip list, which makes the module scan the drive | Asks only every N minutes as configured; never with the default 0 |
+| Make the module upload every new USB clip to the cloud | Never |
+| Ask every outdoor camera for its signals (calibrated temperature) | At most once an hour per camera |
+
+No poll runs while a camera of the account is starting or showing a live view.
+
+These replacements apply only to Blink Plus's own connection; the built-in Blink integration is not affected. blinkpy ships with Home Assistant, so an update can change it. If a replaced method is missing, Blink Plus logs a warning and keeps blinkpy's behaviour for that part. Diagnostics list which reductions are active (`blinkpy_load_reductions`).
 
 ## Local recording
 
@@ -70,6 +86,39 @@ actions:
 
 Use HA's automation UI to choose actual entities and triggers. Motion is polled, so a Motion sensor turns on up to one polling interval after the event; assess suitability before relying on it for time-sensitive automations.
 
+## Actions
+
+These act on Blink Plus camera entities (target `entity_id: camera.…`).
+
+| Action | What it does |
+|---|---|
+| `blink_plus.trigger_camera` | Takes a new snapshot, like the **Take snapshot** button: wakes the camera and waits until Blink has published the picture. |
+| `blink_plus.start_live_view` | Opens the camera's live view and keeps it open for `seconds` (default 60, at most the maximum live session), so a player or `play_audio` finds it streaming. Calling it again extends the time. Returns `state` (`idle`, `starting`, `streaming`), `holding`, `seconds` left, `cooldown_s` and `last_error`. A camera in cooldown is not touched. |
+| `blink_plus.stop_live_view` | Ends what `start_live_view` keeps open and closes the camera's live session. |
+| `blink_plus.play_audio` | Plays an audio file (`file_path`, any format PyAV reads: MP3, WAV, M4A …, at most 8 MB, the first 60 seconds) through the camera speaker. The live view must be open; if it is still starting, the action waits up to 20 seconds for it. The file must be in a folder Home Assistant allows (a media folder or `allowlist_external_dirs`). |
+
+Each camera entity has a `live_view_state` attribute (`idle`, `starting`, `streaming`) and `live_view_last_error`, so a script can wait for the live view:
+
+```yaml
+sequence:
+  - action: blink_plus.start_live_view
+    target:
+      entity_id: camera.front_door
+    data:
+      seconds: 75
+  - wait_template: "{{ state_attr('camera.front_door', 'live_view_state') == 'streaming' }}"
+    timeout: 40
+    continue_on_timeout: false
+  - action: blink_plus.play_audio
+    target:
+      entity_id: camera.front_door
+    data:
+      file_path: /media/sounds/be_right_there.mp3
+  - action: blink_plus.stop_live_view
+    target:
+      entity_id: camera.front_door
+```
+
 ## Two-way talk
 
 Talk uses the existing Live view option and camera entity. Open live video before posting audio. No new account login, entity or talk-specific option is required when updating from 0.1.x.
@@ -97,7 +146,7 @@ Each camera's **Motion** binary sensor turns on when Blink lists a newer clip fo
 - The sensor follows recorded clips. Motion that records nothing (system disarmed, the camera's motion detection off, the camera inside its retrigger time) does not turn it on.
 - It turns on at the first poll or command after Blink lists the clip. With the default 300-second polling interval that is up to five minutes after the event; a shorter interval shortens the delay.
 - Clips already listed when Home Assistant starts are not reported as new motion.
-- A clip saved only to a Sync Module's USB storage is reported only if the Blink library detects it.
+- **Without a Blink plan**, clips are only saved to a Sync Module's USB drive and Blink's cloud list stays empty. Set **Read the USB clip list every N minutes** above 0 (for example 2): the Motion sensor then also turns on when the USB clip list shows a newer clip for the camera. It turns on at the first poll after the list was read, so with 2 minutes it is up to about two minutes plus one polling interval after the event. Clips already on the drive when Home Assistant starts are not reported. Each read makes the module scan the drive, see [Sync Module load](#sync-module-load).
 
 ### Camera lighting
 
