@@ -86,6 +86,18 @@ class BlinkpyContractTests(unittest.TestCase):
         for name in ("refresh_token", "hardware_id", "expiration_date", "expires_in"):
             self.assertIn(f"self.{name}", attributes)
 
+    def test_usb_clip_url_template_has_what_the_archive_uses(self):
+        # usb_archive.py fills this template and deletes a clip by turning its
+        # "/clip/request/" into "/clip/delete/".
+        from blinkpy import api
+
+        template = api.local_storage_clip_url_template()
+        self.assertIn("/clip/request/$clip_id", template)
+        for name in ("account_id", "network_id", "sync_id", "manifest_id"):
+            self.assertIn(f"${name}", template, name)
+        for name in ("http_get", "http_post", "wait_for_command"):
+            self.assertTrue(inspect.iscoroutinefunction(getattr(api, name)), name)
+
 
 @unittest.skipIf(BlinkLiveStream is None, "blinkpy is not installed")
 class LiveTokenTests(unittest.IsolatedAsyncioTestCase):
