@@ -1,0 +1,212 @@
+{
+    "title": "Blink Plus",
+    "config": {
+        "step": {
+            "user": {
+                "title": "Connetti a Blink",
+                "description": "Accedi al tuo account Blink. La password è usata per l'autenticazione e non viene memorizzata da Blink Plus.",
+                "data": {
+                    "username": "Email",
+                    "password": "Password"
+                }
+            },
+            "mfa": {
+                "title": "Verifica il tuo account Blink",
+                "description": "Inserisci il codice di verifica che Blink ti ha inviato.",
+                "data": {
+                    "pin": "Codice di verifica"
+                }
+            }
+        },
+        "error": {
+            "invalid_auth": "Blink ha rifiutato queste credenziali o questo codice.",
+            "cannot_connect": "Impossibile raggiungere Blink. Riprova più tardi.",
+            "unknown": "Configurazione di Blink non riuscita. Riprova più tardi."
+        },
+        "abort": {
+            "already_configured": "Questo account Blink è già configurato.",
+            "wrong_account": "Accedi con l'account utilizzato originariamente per questa integrazione.",
+            "reauth_successful": "Autenticazione Blink aggiornata."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Impostazioni di Blink Plus",
+                "description": "Le sessioni live si avviano su richiesta. HA può conservare uno stream per un breve periodo dopo la chiusura del visualizzatore. Lascia disattivato il precaricamento dello stream, soprattutto per le telecamere a batteria. Il polling dei sensori non sveglia le telecamere per nuove istantanee. Seleziona pan/tilt solo per le telecamere con un supporto motorizzato compatibile.",
+                "data_description": {
+                    "usb_clip_minutes": "Solo per un Sync Module 2 con un'unità USB. La lettura dell'elenco fa scansionare l'unità al modulo e nel frattempo l'app Blink può mostrare \"sistema occupato\". Il polling regolare non chiede altro al modulo.",
+                    "archive_folder": "Copia i clip presenti sull'unità USB di un Sync Module 2 in questa cartella, ad esempio /media/blink_backup/usb. Deve essere una cartella in cui Home Assistant può scrivere.",
+                    "usb_delete_days": "L'eliminazione è permanente e il clip scompare anche dall'app Blink. Vengono eliminati solo i clip che risultano con certezza nella cartella di archivio. Conserva l'archivio più a lungo di questo valore.",
+                    "alarm_panel": "Per le card allarme, HomeKit e le automazioni scritte per l'integrazione Blink integrata. Se disattivato, rimuove i pannelli."
+                },
+                "data": {
+                    "scan_interval": "Intervallo di polling dei sensori (secondi)",
+                    "usb_clip_minutes": "Leggi l'elenco dei clip USB ogni N minuti (0 = mai)",
+                    "live_enabled": "Abilita il video live",
+                    "max_live_seconds": "Durata massima della sessione live (secondi)",
+                    "reconnect_cooldown": "Attesa dopo la scadenza o il fallimento di una sessione live (secondi)",
+                    "pan_tilt_cameras": "Telecamere con supporti pan/tilt",
+                    "pan_step": "Passo pan (gradi)",
+                    "tilt_step": "Passo tilt (gradi)",
+                    "invert_pan": "Inverti la direzione del pan",
+                    "invert_tilt": "Inverti la direzione del tilt",
+                    "recording_seconds": "Durata del clip locale (secondi)",
+                    "recording_directory": "Cartella di registrazione (vuoto usa la cartella multimediale di Home Assistant)",
+                    "cloud_refresh_seconds": "Cache dell'elenco cloud (secondi)",
+                    "cloud_history_days": "Cronologia dei clip cloud (giorni)",
+                    "cloud_cache_mb": "Cache dei media cloud scaricati (MB)",
+                    "cloud_max_clips": "Numero massimo di clip cloud elencati",
+                    "cloud_enabled": "Abilita la navigazione dei clip cloud",
+                    "sidebar_panel": "Mostra la pagina Blink Plus nella barra laterale",
+                    "alarm_panel": "Pannello allarme per sistema Blink (oltre all'interruttore Armato)",
+                    "archive_folder": "Cartella di archivio dei clip USB (vuoto = disattivato)",
+                    "archive_interval": "Archivia ogni N minuti (0 = solo tramite azione)",
+                    "archive_hours": "Archivia i clip delle ultime N ore",
+                    "usb_delete_days": "Elimina i clip USB archiviati più vecchi di N giorni (0 = mai)"
+                }
+            }
+        },
+        "error": {
+            "invalid_options": "Scegli valori entro i limiti indicati e seleziona telecamere esistenti.",
+            "invalid_folder": "Usa una cartella assoluta in cui Home Assistant può scrivere (una cartella multimediale o allowlist_external_dirs)."
+        }
+    },
+    "services": {
+        "trigger_camera": {
+            "name": "Scatta un'istantanea",
+            "description": "Chiede alla telecamera una nuova immagine (la sveglia) e attende finché Blink non l'ha pubblicata."
+        },
+        "start_live_view": {
+            "name": "Avvia la visualizzazione live",
+            "description": "Apre la visualizzazione live della telecamera e la mantiene aperta, così un lettore o play_audio la trova in streaming. Richiamarla ne prolunga la durata. Restituisce lo stato della visualizzazione live.",
+            "fields": {
+                "seconds": {
+                    "name": "Secondi",
+                    "description": "Per quanto tempo mantenere aperta la visualizzazione live; al massimo la durata massima della sessione live."
+                }
+            }
+        },
+        "stop_live_view": {
+            "name": "Interrompi la visualizzazione live",
+            "description": "Termina ciò che start_live_view mantiene aperto e chiude la sessione live della telecamera."
+        },
+        "play_audio": {
+            "name": "Riproduci audio",
+            "description": "Riproduce un file audio attraverso l'altoparlante della telecamera mentre la sua visualizzazione live è aperta (al massimo 60 secondi). Attende brevemente una visualizzazione live ancora in fase di avvio.",
+            "fields": {
+                "file_path": {
+                    "name": "File",
+                    "description": "Percorso assoluto di un file audio (MP3, WAV, M4A, ...) in una cartella consentita da Home Assistant, ad esempio sotto /media."
+                }
+            }
+        },
+        "archive_clips": {
+            "name": "Archivia i clip USB",
+            "description": "Copia subito i nuovi clip dall'unità USB del Sync Module nella cartella di archivio, uno alla volta. Restituisce ciò che è stato salvato.",
+            "fields": {
+                "hours": {
+                    "name": "Ore",
+                    "description": "Guarda indietro di questo numero di ore (predefinito: l'opzione)."
+                },
+                "max_clips": {
+                    "name": "Numero massimo di clip",
+                    "description": "Copia al massimo questo numero di clip in questa esecuzione."
+                }
+            }
+        },
+        "delete_usb_clips": {
+            "name": "Elimina i clip USB archiviati",
+            "description": "Elimina i clip più vecchi di N giorni dall'unità USB del Sync Module, ma solo i clip che risultano con certezza archiviati. Permanente: il clip scompare anche dall'app Blink. Restituisce gli eliminati, gli ignorati (con il motivo) e gli errori.",
+            "fields": {
+                "older_than_days": {
+                    "name": "Più vecchi di (giorni)",
+                    "description": "Elimina i clip più vecchi di questo valore."
+                },
+                "dry_run": {
+                    "name": "Simulazione",
+                    "description": "Segnala solo ciò che verrebbe eliminato."
+                },
+                "max_clips": {
+                    "name": "Numero massimo di clip",
+                    "description": "Elimina al massimo questo numero di clip in questa chiamata."
+                }
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "motion_detected": {
+                "name": "Movimento"
+            },
+            "battery_low": {
+                "name": "Batteria"
+            },
+            "online": {
+                "name": "Connettività"
+            }
+        },
+        "sensor": {
+            "temperature": {
+                "name": "Temperatura"
+            },
+            "battery_voltage": {
+                "name": "Tensione della batteria"
+            },
+            "battery_level": {
+                "name": "Livello batteria (barre Blink)"
+            },
+            "wifi_strength": {
+                "name": "Segnale Wi-Fi"
+            },
+            "sync_signal_strength": {
+                "name": "Segnale del Sync Module (barre Blink)"
+            },
+            "last_record": {
+                "name": "Ultima registrazione"
+            },
+            "last_archived_clip": {
+                "name": "Ultimo clip archiviato"
+            }
+        },
+        "button": {
+            "snapshot": {
+                "name": "Scatta istantanea"
+            },
+            "record": {
+                "name": "Registra clip locale"
+            },
+            "pan_tilt_left": {
+                "name": "Pan/tilt sinistra"
+            },
+            "pan_tilt_right": {
+                "name": "Pan/tilt destra"
+            },
+            "pan_tilt_up": {
+                "name": "Pan/tilt su"
+            },
+            "pan_tilt_down": {
+                "name": "Pan/tilt giù"
+            },
+            "pan_tilt_home": {
+                "name": "Pan/tilt posizione iniziale"
+            }
+        },
+        "switch": {
+            "motion_enabled": {
+                "name": "Rilevamento del movimento"
+            },
+            "armed": {
+                "name": "Armato"
+            }
+        },
+        "light": {
+            "floodlight": {
+                "name": "Faro"
+            },
+            "spotlight": {
+                "name": "Faretto"
+            }
+        }
+    }
+}

@@ -74,7 +74,7 @@ hls.js is included unmodified under the Apache License 2.0 (`custom_components/b
 
 ## Language
 
-The card, the sidebar page and the Hold to talk button show their text in the language of your Home Assistant user profile when Blink Plus has it (English, German, French). Other languages stay English. Entity names, and so the names of the readings that are not Blink Plus's own, are shown as Home Assistant has them. See [Contributing](../CONTRIBUTING.md#translations) to add a language.
+The card, the sidebar page and the Hold to talk button show their text in the language of your Home Assistant user profile when Blink Plus has it (English, German, French, Italian, Spanish). Other languages stay English. Entity names, and so the names of the readings that are not Blink Plus's own, are shown as Home Assistant has them. See [Contributing](../CONTRIBUTING.md#translations) to add a language.
 
 ## Open a camera from a notification
 
