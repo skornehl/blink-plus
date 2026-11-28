@@ -6,6 +6,17 @@
 // must not wake every camera at once (battery cameras, and Blink allows one command per system at a time).
 const CARD = "blink-plus-camera-card";
 
+// Text in the language of the Home Assistant user profile (blink-plus-i18n.js); English otherwise.
+function tr(hass, text, values) {
+  const language = String((hass && ((hass.locale && hass.locale.language) || hass.language)) || "en");
+  const all = window.blinkPlusTranslations || {};
+  const table = all[language] || all[language.split("-")[0]] || {};
+  let out = typeof table[text] === "string" ? table[text] : text;
+  for (const key of Object.keys(values || {})) out = out.replace("{" + key + "}", values[key]);
+  return out;
+}
+if (!window.blinkPlusTranslations) import("./blink-plus-i18n.js").catch(() => {});
+
 class BlinkPlusPanel extends HTMLElement {
   constructor() {
     super();
@@ -35,6 +46,15 @@ class BlinkPlusPanel extends HTMLElement {
     this.cards = new Map();
     this.armButtons = new Map();
     this.shown = "";
+    this.onTranslations = () => this.render();
+  }
+
+  connectedCallback() {
+    window.addEventListener("blink-plus-translations", this.onTranslations);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("blink-plus-translations", this.onTranslations);
   }
 
   set hass(hass) {
@@ -95,8 +115,8 @@ class BlinkPlusPanel extends HTMLElement {
     this.empty.hidden = cameras.length > 0;
     if (!cameras.length) {
       this.empty.textContent = hass.entities
-        ? "No Blink Plus cameras yet. Add your Blink account under Settings > Devices & services."
-        : "Loading…";
+        ? tr(hass, "No Blink Plus cameras yet. Add your Blink account under Settings > Devices & services.")
+        : tr(hass, "Loading…");
     }
 
     // Arm / disarm each Blink system
@@ -115,9 +135,9 @@ class BlinkPlusPanel extends HTMLElement {
       }
       const state = hass.states[id];
       const on = state.state === "on";
-      const name = this.label(id).replace(/\s*armed$/i, "").trim() || "System";
+      const name = this.label(id).replace(/\s*armed$/i, "").trim() || tr(hass, "System");
       if (!button.dataset.busy) {
-        button.textContent = name + (on ? ": armed" : ": disarmed");
+        button.textContent = on ? tr(hass, "{name}: armed", {name}) : tr(hass, "{name}: disarmed", {name});
         button.disabled = state.state === "unavailable";
       }
       button.classList.toggle("on", on);
@@ -130,7 +150,7 @@ class BlinkPlusPanel extends HTMLElement {
     const on = this._hass.states[id].state === "on";
     button.dataset.busy = "1";
     button.disabled = true;
-    button.textContent = on ? "Disarming…" : "Arming…";
+    button.textContent = on ? tr(this._hass, "Disarming…") : tr(this._hass, "Arming…");
     try {
       await this._hass.callService("switch", on ? "turn_off" : "turn_on", {entity_id: id});
     } catch (error) {

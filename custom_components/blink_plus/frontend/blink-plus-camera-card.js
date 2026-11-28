@@ -19,6 +19,8 @@
 // light: <light entity> picks the light by hand; autoplay: false waits for a tap (or a
 // ?camera=<this entity>&live=1 link);
 // overlay_opacity: 0.1-1 (default 0.6); aspect_ratio: CSS ratio (default "16 / 9"); name: text.
+//
+// The text follows the language of the Home Assistant user profile where blink-plus-i18n.js has it.
 const HLS_URL = "/blink_plus/frontend/hls.min.js";
 const START_WINDOW_MS = 50000; // a sleeping battery camera can take this long before video arrives
 const RETRY_MS = 1500;
@@ -32,6 +34,17 @@ const PAN_TILT = [
   ["down", "mdi:chevron-down", "Tilt down"],
 ];
 let hlsLoading = null;
+
+// Text in the language of the Home Assistant user profile (blink-plus-i18n.js); English otherwise.
+function tr(hass, text, values) {
+  const language = String((hass && ((hass.locale && hass.locale.language) || hass.language)) || "en");
+  const all = window.blinkPlusTranslations || {};
+  const table = all[language] || all[language.split("-")[0]] || {};
+  let out = typeof table[text] === "string" ? table[text] : text;
+  for (const key of Object.keys(values || {})) out = out.replace("{" + key + "}", values[key]);
+  return out;
+}
+if (!window.blinkPlusTranslations) import("./blink-plus-i18n.js").catch(() => {});
 
 function loadHls() {
   if (window.Hls) return Promise.resolve();
@@ -128,6 +141,16 @@ class BlinkPlusCameraCard extends HTMLElement {
     this.video.addEventListener("playing", () => this.onPlaying());
     this.video.addEventListener("error", () => this.onNativeError());
     this.onVisibility = () => this.visibilityChanged();
+    // The translations arrived after this card was drawn: show its text again.
+    this.onTranslations = () => {
+      this.padFor = null;
+      if (this.said) this.say(this.said[0], this.said[1]);
+      this.render();
+    };
+  }
+
+  t(text, values) {
+    return tr(this._hass, text, values);
   }
 
   static getStubConfig(hass) {
@@ -174,11 +197,13 @@ class BlinkPlusCameraCard extends HTMLElement {
 
   connectedCallback() {
     document.addEventListener("visibilitychange", this.onVisibility);
+    window.addEventListener("blink-plus-translations", this.onTranslations);
     if (this._hass) this.autoStart();
   }
 
   disconnectedCallback() {
     document.removeEventListener("visibilitychange", this.onVisibility);
+    window.removeEventListener("blink-plus-translations", this.onTranslations);
     clearTimeout(this.hiddenTimer);
     this.wanted = false;
     this.stop();
@@ -294,7 +319,9 @@ class BlinkPlusCameraCard extends HTMLElement {
         (kind === "Spotlight" ? "mdi:spotlight-beam" : kind === "Floodlight" ? "mdi:light-flood-down" : "mdi:lightbulb"));
       this.lightButton.classList.toggle("on", on);
       this.lightButton.disabled = lamp.state === "unavailable" || this.busy.has("light");
-      this.lightButton.title = kind + (on ? ": on" : ": off");
+      this.lightButton.title = kind === "Spotlight" ? (on ? this.t("Spotlight: on") : this.t("Spotlight: off"))
+        : kind === "Floodlight" ? (on ? this.t("Floodlight: on") : this.t("Floodlight: off"))
+        : (on ? this.t("Light: on") : this.t("Light: off"));
       this.lightButton.setAttribute("aria-label", this.lightButton.title);
       this.lightButton.setAttribute("aria-pressed", on ? "true" : "false");
     }
@@ -303,7 +330,8 @@ class BlinkPlusCameraCard extends HTMLElement {
     this.pad.hidden = !panTilt || !watching;
     if (panTilt && this.padFor !== panTilt) {
       this.padFor = panTilt;
-      this.pad.replaceChildren(...PAN_TILT.map(([action, icon, title]) => {
+      this.pad.replaceChildren(...PAN_TILT.map(([action, icon, english]) => {
+        const title = this.t(english);
         const button = document.createElement("button");
         button.type = "button";
         button.className = "round " + action;
@@ -349,7 +377,7 @@ class BlinkPlusCameraCard extends HTMLElement {
       this.nameEl.textContent = this.cameraName(state);
       const parts = [this.nameEl];
       // Stop closes the video at once; the camera's session ends when Home Assistant lets go of the stream.
-      const liveChip = this.chip("live", this.live ? "Stop live view" : "Start live view", () => {
+      const liveChip = this.chip("live", this.live ? this.t("Stop live view") : this.t("Start live view"), () => {
         if (this.live) this.end();
         else this.start();
       });
@@ -357,18 +385,18 @@ class BlinkPlusCameraCard extends HTMLElement {
       parts.push(liveChip);
       const usable = (id) => id && hass.states[id] && hass.states[id].state !== "unavailable";
       if (snapshot && hass.states[snapshot]) {
-        const chip = this.chip("snapshot", "New picture", () => this.act("snapshot", "button", "press", snapshot, "Taking picture…"));
+        const chip = this.chip("snapshot", this.t("New picture"), () => this.act("snapshot", "button", "press", snapshot, "Taking picture…"));
         chip.disabled = !usable(snapshot) || this.busy.has("snapshot");
         parts.push(chip);
       }
       if (record && hass.states[record]) {
-        const chip = this.chip("record", "Record clip", () => this.act("record", "button", "press", record, "Recording…"));
+        const chip = this.chip("record", this.t("Record clip"), () => this.act("record", "button", "press", record, "Recording…"));
         chip.disabled = !usable(record) || this.busy.has("record");
         parts.push(chip);
       }
       if (motion && hass.states[motion]) {
         const on = hass.states[motion].state === "on";
-        const chip = this.chip("motion", on ? "Motion detection: on" : "Motion detection: off",
+        const chip = this.chip("motion", on ? this.t("Motion detection: on") : this.t("Motion detection: off"),
           () => this.act("motion", "switch", hass.states[motion].state === "on" ? "turn_off" : "turn_on", motion, "Changing…"));
         chip.classList.toggle("on", on);
         chip.setAttribute("aria-pressed", on ? "true" : "false");
@@ -394,7 +422,8 @@ class BlinkPlusCameraCard extends HTMLElement {
           value = null;
         }
         if (!value) value = reading.state + (reading.attributes.unit_of_measurement ? " " + reading.attributes.unit_of_measurement : "");
-        lines.push([label.charAt(0).toUpperCase() + label.slice(1), value]);
+        // A reading named as the integration names it ("Temperature", "Battery") is shown translated.
+        lines.push([this.t(label.charAt(0).toUpperCase() + label.slice(1)), value]);
       }
     }
     const text = JSON.stringify(lines);
@@ -416,7 +445,7 @@ class BlinkPlusCameraCard extends HTMLElement {
     this.busy.add(key);
     const chip = this.chips[key];
     chip.disabled = true;
-    chip.textContent = working;
+    chip.textContent = this.t(working);
     try {
       await this._hass.callService(domain, service, {entity_id: entityId});
     } catch (error) {
@@ -427,11 +456,13 @@ class BlinkPlusCameraCard extends HTMLElement {
     }
   }
 
+  // text and action are English (or a message from Home Assistant); shown translated where known.
   say(text, action) {
-    this.noteText.textContent = text || "";
+    this.said = [text, action];
+    this.noteText.textContent = text ? this.t(text) : "";
     this.noteText.hidden = !text;
     this.noteButton.hidden = !action;
-    if (action) this.noteButton.textContent = action;
+    if (action) this.noteButton.textContent = this.t(action);
     this.note.hidden = !text && !action;
   }
 

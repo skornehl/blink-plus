@@ -1,0 +1,137 @@
+{
+    "title": "Blink Plus",
+    "config": {
+        "step": {
+            "user": {
+                "title": "Connexion à Blink",
+                "description": "Connectez-vous à votre compte Blink. Votre mot de passe sert uniquement à l'authentification et n'est pas enregistré par Blink Plus.",
+                "data": {
+                    "username": "E-mail",
+                    "password": "Mot de passe"
+                }
+            },
+            "mfa": {
+                "title": "Vérification de votre compte Blink",
+                "description": "Saisissez le code de vérification que Blink vous a envoyé.",
+                "data": {
+                    "pin": "Code de vérification"
+                }
+            }
+        },
+        "error": {
+            "invalid_auth": "Blink a refusé ces identifiants ou ce code.",
+            "cannot_connect": "Impossible de joindre Blink. Réessayez plus tard.",
+            "unknown": "La configuration de Blink a échoué. Réessayez plus tard."
+        },
+        "abort": {
+            "already_configured": "Ce compte Blink est déjà configuré.",
+            "wrong_account": "Connectez-vous avec le compte utilisé à l'origine pour cette intégration.",
+            "reauth_successful": "L'authentification Blink a été mise à jour."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Paramètres de Blink Plus",
+                "description": "Les sessions en direct démarrent à la demande. HA peut conserver un flux quelques instants après la fermeture du lecteur. Laissez le préchargement des flux désactivé, surtout pour les caméras sur batterie. L'interrogation des capteurs ne réveille pas les caméras pour de nouvelles photos. Ne sélectionnez le panoramique/inclinaison que pour les caméras équipées d'un support motorisé compatible.",
+                "data_description": {
+                    "usb_clip_minutes": "Uniquement pour un Sync Module 2 avec une clé USB. La lecture de la liste oblige le module à parcourir la clé, et l'application Blink peut afficher « system busy » pendant ce temps. L'interrogation normale ne demande rien d'autre au module.",
+                    "archive_folder": "Copie les clips de la clé USB d'un Sync Module 2 dans ce dossier, par exemple /media/blink_backup/usb. Home Assistant doit pouvoir écrire dans ce dossier.",
+                    "usb_delete_days": "La suppression est définitive, et le clip disparaît aussi de l'application Blink. Seuls les clips dont la présence dans le dossier d'archive est vérifiée sont supprimés. Conservez l'archive plus longtemps que cette durée.",
+                    "alarm_panel": "Pour les cartes d'alarme, HomeKit et les automatisations écrites pour l'intégration Blink intégrée. La désactivation supprime les panneaux."
+                },
+                "data": {
+                    "scan_interval": "Intervalle d'interrogation des capteurs (secondes)",
+                    "usb_clip_minutes": "Lire la liste des clips USB toutes les N minutes (0 = jamais)",
+                    "live_enabled": "Activer la vidéo en direct",
+                    "max_live_seconds": "Durée maximale d'une session en direct (secondes)",
+                    "reconnect_cooldown": "Délai d'attente après l'expiration ou l'échec d'une session en direct (secondes)",
+                    "pan_tilt_cameras": "Caméras avec support panoramique/inclinaison",
+                    "pan_step": "Pas de panoramique (degrés)",
+                    "tilt_step": "Pas d'inclinaison (degrés)",
+                    "invert_pan": "Inverser le sens du panoramique",
+                    "invert_tilt": "Inverser le sens de l'inclinaison",
+                    "recording_seconds": "Durée des clips locaux (secondes)",
+                    "recording_directory": "Dossier d'enregistrement (vide = dossier multimédia de Home Assistant)",
+                    "cloud_refresh_seconds": "Cache de la liste des clips du cloud (secondes)",
+                    "cloud_history_days": "Historique des clips du cloud (jours)",
+                    "cloud_cache_mb": "Cache des médias du cloud téléchargés (Mo)",
+                    "cloud_max_clips": "Nombre maximal de clips du cloud affichés",
+                    "cloud_enabled": "Activer la navigation dans les clips du cloud",
+                    "sidebar_panel": "Afficher la page Blink Plus dans la barre latérale",
+                    "alarm_panel": "Panneau d'alarme par système Blink (en plus de l'interrupteur Armé)",
+                    "archive_folder": "Dossier d'archive des clips USB (vide = désactivé)",
+                    "archive_interval": "Archiver toutes les N minutes (0 = uniquement par action)",
+                    "archive_hours": "Archiver les clips des N dernières heures",
+                    "usb_delete_days": "Supprimer les clips USB archivés de plus de N jours (0 = jamais)"
+                }
+            }
+        },
+        "error": {
+            "invalid_options": "Choisissez des valeurs dans les limites affichées et sélectionnez des caméras existantes.",
+            "invalid_folder": "Utilisez un dossier absolu dans lequel Home Assistant peut écrire (un dossier multimédia ou allowlist_external_dirs)."
+        }
+    },
+    "services": {
+        "trigger_camera": {
+            "name": "Prendre une photo",
+            "description": "Demande une nouvelle image à la caméra (ce qui la réveille) et attend que Blink l'ait publiée."
+        },
+        "start_live_view": {
+            "name": "Démarrer la vue en direct",
+            "description": "Ouvre la vue en direct de la caméra et la maintient ouverte, afin qu'un lecteur ou play_audio la trouve déjà en cours de diffusion. Un nouvel appel prolonge la durée. Renvoie l'état de la vue en direct.",
+            "fields": {
+                "seconds": {
+                    "name": "Secondes",
+                    "description": "Durée pendant laquelle la vue en direct reste ouverte ; au plus la durée maximale d'une session en direct."
+                }
+            }
+        },
+        "stop_live_view": {
+            "name": "Arrêter la vue en direct",
+            "description": "Met fin à ce que start_live_view maintient ouvert et ferme la session en direct de la caméra."
+        },
+        "play_audio": {
+            "name": "Lire un fichier audio",
+            "description": "Lit un fichier audio sur le haut-parleur de la caméra pendant que sa vue en direct est ouverte (60 secondes au plus). Attend brièvement une vue en direct encore en cours de démarrage.",
+            "fields": {
+                "file_path": {
+                    "name": "Fichier",
+                    "description": "Chemin absolu d'un fichier audio (MP3, WAV, M4A, ...) dans un dossier autorisé par Home Assistant, par exemple sous /media."
+                }
+            }
+        },
+        "archive_clips": {
+            "name": "Archiver les clips USB",
+            "description": "Copie maintenant les nouveaux clips de la clé USB du Sync Module dans le dossier d'archive, un par un. Renvoie ce qui a été enregistré.",
+            "fields": {
+                "hours": {
+                    "name": "Heures",
+                    "description": "Remonter de ce nombre d'heures (par défaut : l'option)."
+                },
+                "max_clips": {
+                    "name": "Nombre maximal de clips",
+                    "description": "Copier au plus ce nombre de clips lors de cette exécution."
+                }
+            }
+        },
+        "delete_usb_clips": {
+            "name": "Supprimer les clips USB archivés",
+            "description": "Supprime de la clé USB du Sync Module les clips de plus de N jours, mais uniquement ceux dont l'archivage est vérifié. Définitif : le clip disparaît aussi de l'application Blink. Renvoie les clips supprimés, ignorés (avec la raison) et les erreurs.",
+            "fields": {
+                "older_than_days": {
+                    "name": "Plus anciens que (jours)",
+                    "description": "Supprimer les clips plus anciens que cette durée."
+                },
+                "dry_run": {
+                    "name": "Simulation",
+                    "description": "Indiquer seulement ce qui serait supprimé."
+                },
+                "max_clips": {
+                    "name": "Nombre maximal de clips",
+                    "description": "Supprimer au plus ce nombre de clips lors de cet appel."
+                }
+            }
+        }
+    }
+}
