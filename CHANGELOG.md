@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- USB clip archive: copies the clips on a Sync Module 2's USB drive into a folder (new options **USB clip archive folder**, **Archive every N minutes**, **Archive clips from the last N hours**), and can keep the drive small by deleting clips older than N days that are provably archived (**Delete archived USB clips older than N days**, default never). New actions `blink_plus.archive_clips` and `blink_plus.delete_usb_clips` (with `dry_run`; both for administrators only), and a **Last archived clip** sensor. See [USB clip archive](docs/CONFIGURATION.md#usb-clip-archive).
+- New option **Alarm panel per Blink system** (off by default): an alarm panel (`alarm_control_panel.<system>`, arm away / disarm) next to each system's **Armed** switch, for alarm cards, HomeKit and automations written for the built-in Blink integration. Turning it off again removes the panels.
+- The Blink Plus camera card starts its live view from a link such as `/dashboard/door?camera=camera.front_door&live=1`, also with `autoplay: false`. The link has to name the card's camera; `live=1` alone starts nothing. A doorbell notification can open the dashboard with the right camera already starting.
+- Camera entities have a `thumbnail_time` attribute: when Blink took the current still, read from the `ts=` of its thumbnail URL (the URL itself, with account, network and camera ids, is not reported). An automation can wait for the still of a new motion before analysing it. See [Thumbnail time](docs/CONFIGURATION.md#thumbnail-time).
+
 ## 1.2.0 - 2026-11-28
 
 Polling leaves the Sync Module alone, actions for automations, Motion from USB clips, and a German translation. Contributed by Sebastian Kornehl (@skornehl).

@@ -19,6 +19,7 @@ from test_integration import (
 )
 
 from custom_components.blink_plus.audio import encode_file
+from custom_components.blink_plus.camera import thumbnail_time
 from custom_components.blink_plus.coordinator import BlinkCoordinator
 
 CAMERA = "camera.test_camera"
@@ -184,6 +185,27 @@ async def test_live_view_state_attribute_follows_the_relay(hass, account, blink)
     relay._state_changed()
     assert hass.states.get(CAMERA).attributes["live_view_state"] == "idle"
     await hass.config_entries.async_unload(account.entry_id)
+
+
+async def test_thumbnail_time_follows_the_camera(hass, account, blink):
+    camera = blink.cameras["Test camera"]
+    camera.thumbnail = None
+    coordinator = await started(hass, account)
+    assert "thumbnail_time" not in (hass.states.get(CAMERA).attributes or {})
+    camera.thumbnail = "/api/v3/media/accounts/1/networks/2/hawk/3/thumbnail/thumbnail.jpg?ts=1795800000&ext="
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    attributes = hass.states.get(CAMERA).attributes
+    assert attributes["thumbnail_time"] == "2026-11-27T17:20:00+00:00"
+    assert "thumbnail" not in attributes  # the URL holds account, network and camera ids
+    assert not any("accounts/1" in str(value) for value in attributes.values())
+    await hass.config_entries.async_unload(account.entry_id)
+
+
+def test_thumbnail_time_needs_a_ts():
+    for url in (None, "", "/media/thumb.jpg", "/thumb.jpg?ts=", "/thumb.jpg?ts=abc", "/thumb.jpg?ts=0"):
+        assert thumbnail_time(url) is None, url
+    assert thumbnail_time("https://example.invalid/t.jpg?ext=&ts=1") == "1970-01-01T00:00:01+00:00"
 
 
 @pytest.fixture
