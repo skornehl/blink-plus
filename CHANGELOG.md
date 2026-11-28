@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- French entity names: entity names now appear in French as well as English and German.
+
 ## 1.4.0 - 2026-11-28
 
 Translations: a French translation, the camera card and sidebar page in the user's language, and translatable entity names. Contributed by Sebastian Kornehl (@skornehl). English is unchanged.

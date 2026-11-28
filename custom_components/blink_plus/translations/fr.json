@@ -133,5 +133,80 @@
                 }
             }
         }
+    },
+    "entity": {
+        "binary_sensor": {
+            "motion_detected": {
+                "name": "Mouvement"
+            },
+            "battery_low": {
+                "name": "Batterie"
+            },
+            "online": {
+                "name": "Connectivité"
+            }
+        },
+        "sensor": {
+            "temperature": {
+                "name": "Température"
+            },
+            "battery_voltage": {
+                "name": "Tension de la batterie"
+            },
+            "battery_level": {
+                "name": "Niveau de batterie (barres Blink)"
+            },
+            "wifi_strength": {
+                "name": "Signal Wi-Fi"
+            },
+            "sync_signal_strength": {
+                "name": "Signal du module Sync (barres Blink)"
+            },
+            "last_record": {
+                "name": "Dernier enregistrement"
+            },
+            "last_archived_clip": {
+                "name": "Dernier clip archivé"
+            }
+        },
+        "button": {
+            "snapshot": {
+                "name": "Prendre une photo"
+            },
+            "record": {
+                "name": "Enregistrer un clip local"
+            },
+            "pan_tilt_left": {
+                "name": "Tourner vers la gauche"
+            },
+            "pan_tilt_right": {
+                "name": "Tourner vers la droite"
+            },
+            "pan_tilt_up": {
+                "name": "Incliner vers le haut"
+            },
+            "pan_tilt_down": {
+                "name": "Incliner vers le bas"
+            },
+            "pan_tilt_home": {
+                "name": "Position initiale"
+            }
+        },
+        "switch": {
+            "motion_enabled": {
+                "name": "Détection de mouvement"
+            },
+            "armed": {
+                "name": "Armé"
+            }
+        },
+        "light": {
+            "floodlight": {
+                "name": "Projecteur"
+            },
+            "spotlight": {
+                "name": "Spot"
+            }
+        }
     }
 }
