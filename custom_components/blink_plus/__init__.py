@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 import voluptuous as vol
-from homeassistant.core import SupportsResponse
+from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import service
@@ -12,12 +12,12 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from .const import DEFAULTS, DOMAIN, PLATFORMS
 from .coordinator import BlinkCoordinator
 from .usb_archive import MAX_CLIPS_PER_RUN, MAX_DAYS, UsbArchive
-
-# The first archive run waits a little after Home Assistant starts.
-ARCHIVE_FIRST_RUN_SECONDS = 120
 from .panel import async_register_frontend, async_update_panel
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# The first archive run waits a little after Home Assistant starts.
+ARCHIVE_FIRST_RUN_SECONDS = 120
 
 
 async def async_setup(hass, config):
@@ -110,8 +110,10 @@ def _register_archive_actions(hass):
             )
         return results
 
+    # Admin only: they make the Sync Module upload clips, and deleting is permanent.
     clips = vol.All(vol.Coerce(int), vol.Range(min=1, max=500))
-    hass.services.async_register(
+    service.async_register_admin_service(
+        hass,
         DOMAIN,
         "archive_clips",
         archive_clips,
@@ -125,7 +127,8 @@ def _register_archive_actions(hass):
         ),
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    service.async_register_admin_service(
+        hass,
         DOMAIN,
         "delete_usb_clips",
         delete_usb_clips,
@@ -147,6 +150,7 @@ def _schedule_archive(hass, entry, archive):
     if not archive.enabled or not minutes:
         return
 
+    @callback
     def run(_now=None):
         if not archive.lock.locked():
             entry.async_create_background_task(

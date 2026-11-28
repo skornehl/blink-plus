@@ -24,7 +24,6 @@ through the coordinator's control lock, like snapshots and switches.
 """
 
 import asyncio
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import logging
@@ -165,6 +164,7 @@ class UsbArchive:
         keep = list(self.saved.items())[-MAX_REMEMBERED:]
         self.saved = dict(keep)
         self.deleted = self.deleted[-MAX_REMEMBERED:]
+        self.failures = dict(list(self.failures.items())[-MAX_REMEMBERED:])
         folders = dict(self._other_folders)
         folders[self.folder] = {
             "saved": self.saved,
@@ -253,7 +253,11 @@ class UsbArchive:
     async def _delete(self, clip):
         """Delete one clip from the drive; True on HTTP 200."""
         blink = self.coordinator.api
-        url = self._url(clip).replace("/clip/request/", "/clip/delete/")
+        request_url = self._url(clip)
+        url = request_url.replace("/clip/request/", "/clip/delete/")
+        if url == request_url:
+            # blinkpy's clip URL template changed: never post the request URL instead.
+            return False, "unknown clip URL (blinkpy changed its template)"
         status = None
         for attempt in range(DELETE_TRIES):
             answer = await self._module(blink_api.http_post, blink, url, json=False)
@@ -305,9 +309,11 @@ class UsbArchive:
         async with self.lock:
             self.status["saved_last_run"] = 0
             budget = max_clips
+            listed = set()
             try:
                 for sync in self._usb_syncs():
                     clips = await self.read_clips(sync)
+                    listed.update(clip.id for clip in clips)
                     todo = [
                         c
                         for c in clips
@@ -346,6 +352,12 @@ class UsbArchive:
                         deleted_report = await self._delete_old(
                             clips, self.delete_days, False, MAX_CLIPS_PER_RUN
                         )
+                # Every drive was listed: forget failures of clips that are gone.
+                self.failures = {
+                    clip_id: count
+                    for clip_id, count in self.failures.items()
+                    if clip_id in listed
+                }
             except LiveViewStarted:
                 summary["result"] = "paused: a live view started"
             except Exception as err:  # noqa: BLE001 - reported on the sensor
@@ -445,10 +457,3 @@ class UsbArchive:
                 report["errors"].append({**item, "reason": why})
             await asyncio.sleep(PAUSE_SECONDS)
         return report
-
-    async def close(self):
-        """Wait briefly for a running copy to reach a safe point."""
-        with suppress(TimeoutError):
-            async with asyncio.timeout(1):
-                async with self.lock:
-                    pass

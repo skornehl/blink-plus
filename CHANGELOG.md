@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- USB clip archive: copies the clips on a Sync Module 2's USB drive into a folder (new options **USB clip archive folder**, **Archive every N minutes**, **Archive clips from the last N hours**), and can keep the drive small by deleting clips older than N days that are provably archived (**Delete archived USB clips older than N days**, default never). New actions `blink_plus.archive_clips` and `blink_plus.delete_usb_clips` (with `dry_run`), and a **Last archived clip** sensor. See [USB clip archive](docs/CONFIGURATION.md#usb-clip-archive).
+- USB clip archive: copies the clips on a Sync Module 2's USB drive into a folder (new options **USB clip archive folder**, **Archive every N minutes**, **Archive clips from the last N hours**), and can keep the drive small by deleting clips older than N days that are provably archived (**Delete archived USB clips older than N days**, default never). New actions `blink_plus.archive_clips` and `blink_plus.delete_usb_clips` (with `dry_run`; both for administrators only), and a **Last archived clip** sensor. See [USB clip archive](docs/CONFIGURATION.md#usb-clip-archive).
 
 ## 1.2.0 - 2026-11-28
 
