@@ -3,10 +3,12 @@
 import asyncio
 import logging
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util import dt as dt_util
 from .audio import MAX_FILE_BYTES, encode_file, speak
 from .entity import BlinkEntity
 from .live_hold import live_status
@@ -15,6 +17,23 @@ from .live_hold import live_status
 LIVE_WAIT_SECONDS = 20
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def thumbnail_time(url):
+    """When Blink took the camera's current still: the ts= of its thumbnail URL.
+
+    Only the time is reported, not the URL, which holds account, network and camera ids.
+    """
+    try:
+        seconds = int(parse_qs(urlsplit(url).query)["ts"][0])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    if seconds <= 0:
+        return None
+    try:
+        return dt_util.utc_from_timestamp(seconds).isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 class _NoPreload:
@@ -56,11 +75,10 @@ class BlinkCamera(BlinkEntity, Camera):
     @property
     def extra_state_attributes(self):
         attributes = {}
-        # Blink's thumbnail URL carries the image time as ts=<epoch>; automations
-        # use it to wait for the still of a new motion before analysing it.
-        thumbnail = getattr(self.camera, "thumbnail", None)
-        if thumbnail:
-            attributes["thumbnail"] = thumbnail
+        # Automations use it to wait for the still of a new motion before analysing it.
+        taken = thumbnail_time(getattr(self.camera, "thumbnail", None))
+        if taken:
+            attributes["thumbnail_time"] = taken
         path = self.coordinator.local_recordings.get(str(self.camera.serial))
         if path:
             attributes["last_local_recording"] = path

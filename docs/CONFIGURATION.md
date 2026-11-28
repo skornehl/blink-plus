@@ -149,12 +149,12 @@ sequence:
 
 ### Thumbnail time
 
-Each camera entity also has a `thumbnail` attribute: the URL of Blink's current still, as the built-in Blink integration reports it. Its `ts=` parameter is the time the still was taken (Unix seconds). After a motion, an automation can wait until the still is newer than the motion before it saves or analyses the camera image:
+Each camera entity also has a `thumbnail_time` attribute: when Blink took the camera's current still (UTC, ISO 8601), read from the `ts=` of Blink's thumbnail URL. The URL itself is not reported, since it holds account, network and camera ids. After a motion, an automation can wait until the still is newer than the motion before it saves or analyses the camera image:
 
 ```yaml
   - wait_template: >-
-      {% set ts = (state_attr('camera.front_door', 'thumbnail') or '') | regex_findall('ts=([0-9]+)') %}
-      {{ ts | count > 0 and ts[0] | int(0) >= as_timestamp(trigger.to_state.last_changed) - 5 }}
+      {{ as_timestamp(state_attr('camera.front_door', 'thumbnail_time'), 0)
+         >= as_timestamp(trigger.to_state.last_changed) - 5 }}
     timeout: "00:01:00"
     continue_on_timeout: true
 ```
