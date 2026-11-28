@@ -5,13 +5,10 @@ app then answers "system busy" and live view fails:
 
 * it asks a Sync Module 2 with a USB drive for its clip list (the module scans
   the drive),
-* it makes the module upload every new USB clip to the cloud.
-
-It also makes two requests whose answer the refresh already has or rarely needs:
-
-* the network state, although the homescreen that the same refresh has just
-  loaded already lists it,
-* every outdoor camera's signals, only to read a calibrated temperature.
+* it makes the module upload every new USB clip to the cloud,
+* it asks the module for the network state, although the homescreen that the
+  same refresh has just loaded already lists it,
+* it asks every camera for its signals, only to read a calibrated temperature.
 
 Blink Plus replaces these four blinkpy methods. The replacements only act for
 Blink Plus's own Blink instance, which carries ``blink_plus_usb_clip_minutes``.
