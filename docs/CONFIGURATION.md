@@ -145,6 +145,18 @@ sequence:
       entity_id: camera.front_door
 ```
 
+### Thumbnail time
+
+Each camera entity also has a `thumbnail` attribute: the URL of Blink's current still, as the built-in Blink integration reports it. Its `ts=` parameter is the time the still was taken (Unix seconds). After a motion, an automation can wait until the still is newer than the motion before it saves or analyses the camera image:
+
+```yaml
+  - wait_template: >-
+      {% set ts = (state_attr('camera.front_door', 'thumbnail') or '') | regex_findall('ts=([0-9]+)') %}
+      {{ ts | count > 0 and ts[0] | int(0) >= as_timestamp(trigger.to_state.last_changed) - 5 }}
+    timeout: "00:01:00"
+    continue_on_timeout: true
+```
+
 ## Two-way talk
 
 Talk uses the existing Live view option and camera entity. Open live video before posting audio. No new account login, entity or talk-specific option is required when updating from 0.1.x.

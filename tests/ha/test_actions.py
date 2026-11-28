@@ -186,6 +186,18 @@ async def test_live_view_state_attribute_follows_the_relay(hass, account, blink)
     await hass.config_entries.async_unload(account.entry_id)
 
 
+async def test_thumbnail_attribute_follows_the_camera(hass, account, blink):
+    camera = blink.cameras["Test camera"]
+    camera.thumbnail = None
+    coordinator = await started(hass, account)
+    assert "thumbnail" not in (hass.states.get(CAMERA).attributes or {})
+    camera.thumbnail = "/api/v3/media/accounts/1/networks/2/hawk/3/thumbnail/thumbnail.jpg?ts=1795800000&ext="
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    assert hass.states.get(CAMERA).attributes["thumbnail"].endswith("ts=1795800000&ext=")
+    await hass.config_entries.async_unload(account.entry_id)
+
+
 @pytest.fixture
 def sound(hass, tmp_path):
     hass.config.allowlist_external_dirs = {str(tmp_path)}

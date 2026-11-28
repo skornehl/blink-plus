@@ -56,6 +56,11 @@ class BlinkCamera(BlinkEntity, Camera):
     @property
     def extra_state_attributes(self):
         attributes = {}
+        # Blink's thumbnail URL carries the image time as ts=<epoch>; automations
+        # use it to wait for the still of a new motion before analysing it.
+        thumbnail = getattr(self.camera, "thumbnail", None)
+        if thumbnail:
+            attributes["thumbnail"] = thumbnail
         path = self.coordinator.local_recordings.get(str(self.camera.serial))
         if path:
             attributes["last_local_recording"] = path
