@@ -30,8 +30,16 @@ Live view and cloud browsing are enabled by default. A camera starts streaming w
 - Optional left/right/up/down/home buttons for cameras with a compatible pan/tilt mount.
 - An on/off **Floodlight** light entity for Blink Wired Floodlight cameras and a **Spotlight** entity for Blink Mini 2 cameras, showing the lamp state Blink reports.
 - UI login, verification-code entry, reauthentication, configuration, and redacted diagnostics.
-- English, German and French text for setup, options, actions, the camera card and the sidebar page. See [Contributing](CONTRIBUTING.md#translations) to add a language.
+- English, German and French text for setup, options, actions, the camera card and the sidebar page, and translatable entity names (English and German). See [Contributing](CONTRIBUTING.md#translations) to add a language.
 - Login renewal that retries through a Blink outage and asks you to sign in again only when Blink refuses the stored token. Your password and verification code are never stored.
+
+## New in 1.4.0
+
+Translations, contributed by Sebastian Kornehl ([@skornehl](https://github.com/skornehl)). English is unchanged.
+
+- **French translation** of the setup dialogs, options and actions.
+- **The camera card and the sidebar page follow your Home Assistant profile language.** French and German are included; other languages stay English. See [Dashboard](docs/DASHBOARD.md#language).
+- **Translatable entity names.** Entities carry a translation key so Home Assistant shows their names in your language (German included; other languages keep the English names). Existing entity ids are unchanged.
 
 ## New in 1.3.0
 

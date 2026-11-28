@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2026-11-28
+
+Translations: a French translation, the camera card and sidebar page in the user's language, and translatable entity names. Contributed by Sebastian Kornehl (@skornehl). English is unchanged.
 
 - French translation of the setup dialogs, the options and the actions.
-- The camera card, the Blink Plus sidebar page and the Hold to talk button follow the language of the Home Assistant user profile. French and German are included; other languages stay English. The text is in `frontend/blink-plus-i18n.js`, so a translation is kept across updates once it is part of Blink Plus. Entity names and messages from Home Assistant itself stay English.
+- The camera card, the Blink Plus sidebar page and the Hold to talk button follow the language of the Home Assistant user profile. French and German are included; other languages stay English. The text is in `frontend/blink-plus-i18n.js`, so a translation is kept across updates once it is part of Blink Plus. Messages that come from Home Assistant itself stay English.
+- Entity names now carry a translation key, so Home Assistant shows them in the user's language; German is included (other languages, French among them, keep the English names). Unique ids and existing entity ids are unchanged. The camera card and the sidebar page find a camera's entities by their translation key, with the English entity id ending as a fallback, so translated or renamed entity ids keep working.
 
 ## 1.3.0 - 2026-11-28
 
