@@ -85,6 +85,8 @@ Temperature is reported in Fahrenheit by Blink and converted by HA. Voltage read
 
 Network arming and camera motion detection are separate switches. A camera can have detection disabled while its network remains armed.
 
+**Alarm panel per Blink system** (off by default) adds an alarm panel (`alarm_control_panel.<system>`, arm away / disarm) next to each system's **Armed** switch, for alarm cards, HomeKit and automations written for the built-in Blink integration. It does the same as the switch. Turning the option off removes the panels again.
+
 ## Automation examples
 
 Replace these illustrative entity IDs with the ones created on your system.

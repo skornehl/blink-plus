@@ -37,7 +37,8 @@
                                               "data_description":  {
                                                                        "usb_clip_minutes":  "Nur für ein Sync Module 2 mit USB-Stick. Beim Lesen der Liste durchsucht das Modul den Stick, und die Blink-App kann währenddessen „system busy“ melden. Sonst fragt die normale Abfrage das Modul nach nichts.",
                                                                        "archive_folder":  "Kopiert die Clips vom USB-Stick eines Sync Module 2 in diesen Ordner, zum Beispiel /media/blink_backup/usb. Home Assistant muss in diesen Ordner schreiben dürfen.",
-                                                                       "usb_delete_days":  "Das Löschen ist endgültig, der Clip verschwindet auch aus der Blink-App. Gelöscht werden nur Clips, die nachweislich im Archivordner liegen. Bewahre das Archiv länger auf als diese Frist."
+                                                                       "usb_delete_days":  "Das Löschen ist endgültig, der Clip verschwindet auch aus der Blink-App. Gelöscht werden nur Clips, die nachweislich im Archivordner liegen. Bewahre das Archiv länger auf als diese Frist.",
+                                                                       "alarm_panel":  "Für Alarm-Karten, HomeKit und Automationen, die für die eingebaute Blink-Integration geschrieben wurden. Aus entfernt die Alarmzentralen wieder."
                                                                    },
                                               "data":  {
                                                            "scan_interval":  "Abfrageintervall der Sensoren (Sekunden)",
@@ -58,6 +59,7 @@
                                                            "cloud_max_clips":  "Höchstzahl angezeigter Cloud-Clips",
                                                            "cloud_enabled":  "Durchsuchen der Cloud-Clips aktivieren",
                                                            "sidebar_panel":  "Blink-Plus-Seite in der Seitenleiste anzeigen",
+                                                           "alarm_panel":  "Alarmzentrale je Blink-System (zusätzlich zum Schalter „Armed“)",
                                                            "archive_folder":  "Archivordner für USB-Clips (leer = aus)",
                                                            "archive_interval":  "Alle N Minuten archivieren (0 = nur per Aktion)",
                                                            "archive_hours":  "Clips der letzten N Stunden archivieren",
