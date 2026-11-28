@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 - 2026-11-28
 
-- Italian and Spanish (Spain, and Latin America) translations, covering the markets where Blink is sold: the setup dialogs, options and actions, the entity names, and the camera card, sidebar page and Hold to talk button. English, German and French are unchanged.
+More languages for the markets where Blink is sold. English, German and French are unchanged.
+
+- Italian and Spanish (Spain, and Latin America) translations: the setup dialogs, options and actions, the entity names, and the camera card, sidebar page and Hold to talk button.
 - French entity names: entity names now appear in French as well as English and German.
+- Note: the non-English translations are machine-assisted and may not be perfect. Please open an issue to report a wording that is wrong or unnatural.
 
 ## 1.4.0 - 2026-11-28
 

@@ -6,7 +6,7 @@ Native Blink live video and audio, dashboard push-to-talk, local recording, clou
 
 [Installation](#installation) | [Dashboard page and card](docs/DASHBOARD.md) | [Options](docs/CONFIGURATION.md) | [HA push-to-talk](docs/NATIVE_PTT.md) | [Talk API](docs/TWO_WAY_TALK.md) | [How it works](docs/ARCHITECTURE.md) | [Test results](docs/VALIDATION.md) | [Changelog](CHANGELOG.md)
 
-**Current release: v1.3.0.** Requires Home Assistant 2026.11.0 or newer and a Blink account. This independent project uses unofficial Blink cloud APIs and is not affiliated with Amazon or Blink.
+**Current release: v1.5.0.** Requires Home Assistant 2026.11.0 or newer and a Blink account. This independent project uses unofficial Blink cloud APIs and is not affiliated with Amazon or Blink.
 
 Live view and cloud browsing are enabled by default. A camera starts streaming when a player connects. Snapshot, recording, motion, arming, and enabled pan/tilt controls can operate your cameras; setup does not automatically arm the system or start recordings. Battery cameras still need to wake and contact Blink's cloud.
 
@@ -31,7 +31,15 @@ Live view and cloud browsing are enabled by default. A camera starts streaming w
 - An on/off **Floodlight** light entity for Blink Wired Floodlight cameras and a **Spotlight** entity for Blink Mini 2 cameras, showing the lamp state Blink reports.
 - UI login, verification-code entry, reauthentication, configuration, and redacted diagnostics.
 - English, German, French, Italian and Spanish (Spain and Latin America) text for setup, options, actions, the camera card and the sidebar page, including translatable entity names. See [Contributing](CONTRIBUTING.md#translations) to add a language.
+
+> **A note on translations:** English is the original text. The German, French, Italian and Spanish translations are machine-assisted and may not be 100% accurate or natural. If you notice a wording that is wrong, awkward or missing, please [open an issue](https://github.com/zperkd/blink-plus/issues) and it will be corrected.
 - Login renewal that retries through a Blink outage and asks you to sign in again only when Blink refuses the stored token. Your password and verification code are never stored.
+
+## New in 1.5.0
+
+- **Italian and Spanish** (Spain and Latin America), for the markets where Blink is sold: setup dialogs, options, actions, entity names, and the camera card, sidebar page and Hold to talk button.
+- **French entity names**, so entity names now appear in French as well as English and German.
+- The non-English translations are machine-assisted; please [open an issue](https://github.com/zperkd/blink-plus/issues) to report anything that reads wrong.
 
 ## New in 1.4.0
 
