@@ -37,7 +37,8 @@
                                               "data_description":  {
                                                                        "usb_clip_minutes":  "Only for a Sync Module 2 with a USB drive. Reading the list makes the module scan the drive, and the Blink app may show \"system busy\" meanwhile. Regular polling asks the module for nothing else.",
                                                                        "archive_folder":  "Copies the clips on a Sync Module 2's USB drive into this folder, for example /media/blink_backup/usb. It must be a folder Home Assistant may write to.",
-                                                                       "usb_delete_days":  "Deleting is permanent, and the clip is also gone from the Blink app. Only clips that are provably in the archive folder are deleted. Keep the archive longer than this."
+                                                                       "usb_delete_days":  "Deleting is permanent, and the clip is also gone from the Blink app. Only clips that are provably in the archive folder are deleted. Keep the archive longer than this.",
+                                                                       "alarm_panel":  "For alarm cards, HomeKit and automations written for the built-in Blink integration. Off removes the panels."
                                                                    },
                                               "data":  {
                                                            "scan_interval":  "Sensor polling interval (seconds)",
@@ -58,6 +59,7 @@
                                                            "cloud_max_clips":  "Maximum cloud clips listed",
                                                            "cloud_enabled":  "Enable cloud clip browsing",
                                                            "sidebar_panel":  "Show the Blink Plus page in the sidebar",
+                                                           "alarm_panel":  "Alarm panel per Blink system (in addition to the Armed switch)",
                                                            "archive_folder":  "USB clip archive folder (blank = off)",
                                                            "archive_interval":  "Archive every N minutes (0 = only by action)",
                                                            "archive_hours":  "Archive clips from the last N hours",

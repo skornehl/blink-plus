@@ -193,13 +193,11 @@ class BlinkPlusCameraCard extends HTMLElement {
   }
 
   // A link such as /dashboard/door?camera=camera.front_door&live=1 (from a doorbell
-  // notification) starts this card's live view even with autoplay: false. Without a
-  // camera in the link, live=1 starts every card on the page.
+  // notification) starts this card's live view even with autoplay: false. The link has
+  // to name the camera: live=1 alone starts nothing, so a page never wakes all cameras.
   linkedLive() {
     const query = new URLSearchParams(window.location.search);
-    if (query.get("live") !== "1") return false;
-    const wanted = query.get("camera");
-    return !wanted || wanted === this.config.entity;
+    return query.get("live") === "1" && query.get("camera") === this.config.entity;
   }
 
   visibilityChanged() {

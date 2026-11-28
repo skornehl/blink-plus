@@ -74,7 +74,7 @@ hls.js is included unmodified under the Apache License 2.0 (`custom_components/b
 
 ## Open a camera from a notification
 
-A card with `autoplay: false` waits for a tap, so opening the dashboard never wakes a camera. A link with `?camera=<camera entity>&live=1` starts that card's live view right away (without `camera`, `live=1` starts every card on the page). For a doorbell notification on the Companion app:
+A card with `autoplay: false` waits for a tap, so opening the dashboard never wakes a camera. A link with `?camera=<camera entity>&live=1` starts that card's live view right away. The link has to name the camera; `live=1` alone starts nothing. For a doorbell notification on the Companion app:
 
 ```yaml
 - action: notify.mobile_app_my_phone

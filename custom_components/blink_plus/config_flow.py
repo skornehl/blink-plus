@@ -137,6 +137,7 @@ class BlinkOptionsFlow(OptionsFlow):
             "invert_pan",
             "invert_tilt",
             "sidebar_panel",
+            "alarm_panel",
         ):
             schema[vol.Required(key, default=values[key])] = bool
         schema[vol.Optional("pan_tilt_cameras", default=values["pan_tilt_cameras"])] = (

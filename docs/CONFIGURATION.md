@@ -34,7 +34,7 @@ data:
   dry_run: true
 ```
 
-It returns `deleted` (or, in a dry run, what would be), `skipped` with the reason for each clip, `errors` and `remaining`. The **Last archived clip** sensor (device *Blink Plus clip archive*) shows when the last clip was saved, with `saved_total`, `saved_last_run`, `last_result`, `last_error`, `deleted_last_run`, `deleted_total` and `last_delete_error`.
+It returns `deleted` (or, in a dry run, what would be), `skipped` with the reason for each clip, `errors` and `remaining`. `blink_plus.archive_clips` and `blink_plus.delete_usb_clips` can only be called by an administrator. The **Last archived clip** sensor (device *Blink Plus clip archive*) shows when the last clip was saved, with `saved_total`, `saved_last_run`, `last_result`, `last_error`, `deleted_last_run`, `deleted_total` and `last_delete_error`.
 
 ## Sync Module load
 
@@ -84,6 +84,8 @@ A mount command uses a live connection. This feature does not turn a fixed camer
 Temperature is reported in Fahrenheit by Blink and converted by HA. Voltage readings are converted from hundredths of a volt. Battery bars and Sync Module bars remain raw reported scales, not invented percentages. Missing values do not create fabricated sensor readings. Additional supported sensors can appear after later polls.
 
 Network arming and camera motion detection are separate switches. A camera can have detection disabled while its network remains armed.
+
+**Alarm panel per Blink system** (off by default) adds an alarm panel (`alarm_control_panel.<system>`, arm away / disarm) next to each system's **Armed** switch, for alarm cards, HomeKit and automations written for the built-in Blink integration. It does the same as the switch. Turning the option off removes the panels again.
 
 ## Automation examples
 

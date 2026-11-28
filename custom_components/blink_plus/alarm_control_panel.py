@@ -2,6 +2,7 @@
 
 The same as the system's **Armed** switch, in the form Home Assistant's alarm
 cards, HomeKit and automations written for the built-in Blink integration expect.
+Only with the "Alarm panel per Blink system" option, which is off by default.
 """
 
 from homeassistant.components.alarm_control_panel import (
@@ -9,6 +10,7 @@ from homeassistant.components.alarm_control_panel import (
     AlarmControlPanelEntityFeature,
     AlarmControlPanelState,
 )
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
@@ -16,6 +18,13 @@ from .const import DOMAIN
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
+    if not coordinator.options["alarm_panel"]:
+        # Off: remove panels left from when the option was on.
+        registry = er.async_get(hass)
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if item.domain == "alarm_control_panel":
+                registry.async_remove(item.entity_id)
+        return
     async_add_entities(
         BlinkAlarmPanel(coordinator, sync) for sync in coordinator.api.sync.values()
     )

@@ -29,6 +29,7 @@ DEFAULTS = {
     "invert_pan": True,
     "invert_tilt": False,
     "sidebar_panel": True,
+    "alarm_panel": False,
     "archive_folder": "",
     "archive_interval": 60,
     "archive_hours": 24,

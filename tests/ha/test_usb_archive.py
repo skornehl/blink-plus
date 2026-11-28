@@ -6,8 +6,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.exceptions import ServiceValidationError
-from pytest_homeassistant.common import MockConfigEntry
+from homeassistant.core import Context
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from test_integration import (
     blink as blink,
 )
@@ -15,7 +17,7 @@ from test_integration import (
     custom_integrations as custom_integrations,
 )
 
-from custom_components.blink_plus import usb_archive
+from custom_components.blink_plus import ARCHIVE_FIRST_RUN_SECONDS, usb_archive
 from custom_components.blink_plus.usb_archive import MIN_ARCHIVED_BYTES, clip_paths
 
 DOMAIN = "blink_plus"
@@ -380,3 +382,69 @@ async def test_live_view_starting_mid_run_stops_after_the_clip(
     assert summary["result"] == "paused: a live view started"
     assert api.kinds("request") == ["1"]
     assert "1" in archive.saved and "2" not in archive.saved
+
+
+async def test_scheduled_runs_start_in_the_event_loop(hass, blink, api, folder, drive):
+    drive.rows = [row(1, timedelta(hours=1))]
+    archive = await started(
+        hass, entry_with(hass, archive_folder=str(folder), archive_interval=60)
+    )
+    assert api.calls == []
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=ARCHIVE_FIRST_RUN_SECONDS + 1)
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert api.kinds("request") == ["1"]
+    assert archive.status["last_result"] == "done"
+    drive.rows.append(row(2, timedelta(minutes=1)))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=61))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert api.kinds("request") == ["1", "2"]
+
+
+async def test_archive_actions_need_an_admin(
+    hass, blink, api, folder, drive, hass_read_only_user
+):
+    drive.rows = [row(1, timedelta(days=40))]
+    await started(hass, entry_with(hass, archive_folder=str(folder)))
+    context = Context(user_id=hass_read_only_user.id)
+    for name, data in (
+        ("archive_clips", {}),
+        ("delete_usb_clips", {"older_than_days": 30}),
+    ):
+        with pytest.raises(Unauthorized):
+            await hass.services.async_call(
+                DOMAIN, name, data, blocking=True, context=context, return_response=True
+            )
+    assert api.calls == []
+
+
+async def test_failures_of_clips_gone_from_the_drive_are_forgotten(
+    hass, blink, api, folder, drive
+):
+    drive.rows = [row(4, timedelta(hours=1))]
+    api.download_status = 404
+    archive = await started(hass, entry_with(hass, archive_folder=str(folder)))
+    await archive.run()
+    assert archive.failures == {"4": 1}
+    drive.rows = []
+    await archive.run()
+    assert archive.failures == {}
+    with patch.object(usb_archive, "MAX_REMEMBERED", 2):
+        archive.failures = {"1": 1, "2": 1, "3": 2}
+        await archive._save()
+    assert archive.failures == {"2": 1, "3": 2}
+
+
+async def test_delete_refuses_a_clip_url_it_does_not_know(hass, blink, api, folder, drive):
+    drive.rows = [row(1, timedelta(days=40))]
+    archive = await started(hass, entry_with(hass, archive_folder=str(folder)))
+    put(folder, "Test camera", datetime.fromisoformat(drive.rows[0]["created_at"]), 1)
+    api.local_storage_clip_url_template = lambda: (
+        "/api/v2/accounts/$account_id/local_storage/$manifest_id/clips/$clip_id"
+    )
+    report = await archive.delete_old(30)
+    assert report["deleted"] == []
+    assert report["errors"][0]["reason"].startswith("unknown clip URL")
+    assert api.calls == []  # nothing was posted, not even the request URL
+    assert "1" not in archive.deleted

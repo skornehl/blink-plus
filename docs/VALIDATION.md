@@ -1,5 +1,11 @@
 # Blink Plus validation - 2026-11-10
 
+## 1.2.0 validation
+
+The integration suite passes 170 automated tests (42 unit, 128 Home Assistant), with five live groups skipped in normal runs, against the pinned blinkpy and the latest blinkpy. New tests cover the four blinkpy replacements (only Blink Plus's own connection is affected, a missing blinkpy method is skipped), no poll during a live view, Motion from the USB clip list, the four camera actions, the audio encoder, and the translation files (same keys and placeholders as English).
+
+The changes in this release were contributed from an installation with two Sync Module 2 units with USB drives and no Blink plan. They were not live-tested on the owner's installation before release: the USB clip list option, Motion from USB clips, the camera actions and audio playback through a camera speaker have automated coverage only there.
+
 ## 1.1.3 motion sensor validation
 
 The integration suite passes 139 automated tests, with five live groups skipped in normal runs. New tests cover picking each camera's newest clip from Blink's list (bad, deleted and other cameras' rows ignored), a clip listed before startup not counting as motion, a newer clip turning the sensor on without the library flag, the two-minute hold, an older clip turning up later, a failed clip request leaving the poll working, the library flag still counting, the check after a command, and the pending release being cancelled on unload.
