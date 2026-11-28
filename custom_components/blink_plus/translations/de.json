@@ -62,5 +62,35 @@
                     "error":  {
                                   "invalid_options":  "Wähle Werte innerhalb der angezeigten Grenzen und nur vorhandene Kameras."
                               }
-                }
+                },
+    "services":  {
+                     "trigger_camera":  {
+                                            "name":  "Schnappschuss aufnehmen",
+                                            "description":  "Fordert ein neues Bild von der Kamera an (weckt sie) und wartet, bis Blink es veröffentlicht hat."
+                                        },
+                     "start_live_view":  {
+                                             "name":  "Live-Ansicht starten",
+                                             "description":  "Öffnet die Live-Ansicht der Kamera und hält sie offen, sodass ein Player oder play_audio sie schon laufend vorfindet. Ein erneuter Aufruf verlängert die Zeit. Gibt den Zustand der Live-Ansicht zurück.",
+                                             "fields":  {
+                                                            "seconds":  {
+                                                                            "name":  "Sekunden",
+                                                                            "description":  "Wie lange die Live-Ansicht offen bleiben soll; höchstens die maximale Dauer einer Live-Sitzung."
+                                                                        }
+                                                        }
+                                         },
+                     "stop_live_view":  {
+                                            "name":  "Live-Ansicht beenden",
+                                            "description":  "Beendet, was start_live_view offen hält, und schließt die Live-Sitzung der Kamera."
+                                        },
+                     "play_audio":  {
+                                        "name":  "Audio abspielen",
+                                        "description":  "Spielt eine Audiodatei über den Lautsprecher der Kamera ab, während ihre Live-Ansicht offen ist (höchstens 60 Sekunden). Wartet kurz auf eine Live-Ansicht, die noch startet.",
+                                        "fields":  {
+                                                       "file_path":  {
+                                                                         "name":  "Datei",
+                                                                         "description":  "Absoluter Pfad einer Audiodatei (MP3, WAV, M4A, …) in einem Ordner, den Home Assistant erlaubt, zum Beispiel unter /media."
+                                                                     }
+                                                   }
+                                    }
+                 }
 }
