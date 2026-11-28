@@ -34,8 +34,12 @@
                                  "init":  {
                                               "title":  "Einstellungen für Blink Plus",
                                               "description":  "Live-Sitzungen starten nur bei Bedarf. HA kann einen Stream noch kurz offen halten, nachdem niemand mehr zusieht. Lass das Vorladen von Streams aus, besonders bei Akku-Kameras. Das Abfragen der Sensoren weckt keine Kamera für neue Schnappschüsse. Wähle Schwenken/Neigen nur für Kameras mit einer passenden motorisierten Halterung.",
+                                              "data_description":  {
+                                                                       "usb_clip_minutes":  "Nur für ein Sync Module 2 mit USB-Stick. Beim Lesen der Liste durchsucht das Modul den Stick, und die Blink-App kann währenddessen „system busy“ melden. Sonst fragt die normale Abfrage das Modul nach nichts."
+                                                                   },
                                               "data":  {
                                                            "scan_interval":  "Abfrageintervall der Sensoren (Sekunden)",
+                                                           "usb_clip_minutes":  "USB-Clip-Liste alle N Minuten lesen (0 = nie)",
                                                            "live_enabled":  "Live-Video aktivieren",
                                                            "max_live_seconds":  "Maximale Dauer einer Live-Sitzung (Sekunden)",
                                                            "reconnect_cooldown":  "Wartezeit, nachdem eine Live-Sitzung abgelaufen oder fehlgeschlagen ist (Sekunden)",
