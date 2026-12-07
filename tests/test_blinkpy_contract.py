@@ -114,7 +114,10 @@ class LiveTokenTests(unittest.IsolatedAsyncioTestCase):
             "server": "immis://example.invalid:443/abc__def?client_id=1",
             "liveview_token": "test-session-token",
         }
-        original = BlinkLiveStream(camera, response).get_auth_header()
+        # Baseline without a token: blinkpy >= 0.26.0 writes liveview_token
+        # into the header itself, so a token-bearing response is no baseline.
+        tokenless = {k: v for k, v in response.items() if k != "liveview_token"}
+        original = BlinkLiveStream(camera, tokenless).get_auth_header()
         with patch(
             "blinkpy.api.request_camera_liveview", new_callable=AsyncMock
         ) as request:
