@@ -326,3 +326,54 @@ def test_encode_file_rejects_a_file_without_audio(tmp_path):
     path.write_bytes(b"no audio here")
     with pytest.raises(Exception):  # noqa: B017 - PyAV raises its own kinds
         encode_file(str(path))
+
+
+async def test_camera_image_is_a_live_frame_while_the_live_view_is_open(
+    hass, account, blink, socket_enabled
+):
+    """During a live view the image is a frame of it, not Blink's older still."""
+    from homeassistant.components.camera import async_get_image
+
+    coordinator = await started(hass, account)
+    relay = with_fake_relay(coordinator)
+
+    # No live view: Blink's still, and no frame is read.
+    with patch(
+        "custom_components.blink_plus.live_still.read_frame", return_value=b"live"
+    ) as read:
+        assert (await async_get_image(hass, CAMERA)).content == b"cached-jpeg"
+        read.assert_not_called()
+
+        relay.stream = MagicMock()
+        assert (await async_get_image(hass, CAMERA)).content == b"live"
+        # A second request within a second reuses the frame.
+        assert (await async_get_image(hass, CAMERA)).content == b"live"
+        assert read.call_count == 1
+        assert read.call_args.args[0].startswith("tcp://127.0.0.1:")
+
+        # No frame (the stream ended meanwhile): Blink's still again.
+        read.return_value = None
+        relay.stream = None
+        assert (await async_get_image(hass, CAMERA)).content == b"cached-jpeg"
+
+    blink.cameras["Test camera"].init_livestream.assert_not_awaited()
+    await relay.close()
+    assert await hass.config_entries.async_unload(account.entry_id)
+
+
+async def test_camera_image_falls_back_when_the_frame_fails(
+    hass, account, blink, socket_enabled
+):
+    """A failed read is logged at debug level and gives Blink's still."""
+    from homeassistant.components.camera import async_get_image
+
+    coordinator = await started(hass, account)
+    relay = with_fake_relay(coordinator)
+    relay.stream = MagicMock()
+    with patch(
+        "custom_components.blink_plus.live_still.read_frame",
+        side_effect=OSError("closed"),
+    ):
+        assert (await async_get_image(hass, CAMERA)).content == b"cached-jpeg"
+    await relay.close()
+    assert await hass.config_entries.async_unload(account.entry_id)

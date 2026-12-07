@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 from .audio import MAX_FILE_BYTES, encode_file, speak
 from .entity import BlinkEntity
 from .live_hold import live_status
+from .live_still import LiveStill
 
 # play_audio waits this long for a live view that is still starting.
 LIVE_WAIT_SECONDS = 20
@@ -71,6 +72,7 @@ class BlinkCamera(BlinkEntity, Camera):
         BlinkEntity.__init__(self, coordinator, camera, "camera", None)
         if coordinator.options["live_enabled"]:
             self._attr_supported_features = CameraEntityFeature.STREAM
+        self._live_still = LiveStill()
 
     @property
     def extra_state_attributes(self):
@@ -154,6 +156,17 @@ class BlinkCamera(BlinkEntity, Camera):
         return {"seconds": seconds}
 
     async def async_camera_image(self, width=None, height=None):
+        """The still Blink keeps, or a frame of the live view while one is open.
+
+        Blink's still is only renewed by a snapshot or a clip, so during a live
+        view it shows the scene from before. A frame of the open live view is
+        returned instead; no live view is started for it.
+        """
+        if self.coordinator.options["live_enabled"]:
+            relay = self.coordinator.relays.get(str(self.camera.serial))
+            image = await self._live_still.get(self.hass, relay)
+            if image:
+                return image
         return self.camera.image_from_cache
 
     async def stream_source(self):

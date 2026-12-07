@@ -125,6 +125,8 @@ These act on Blink Plus camera entities (target `entity_id: camera.…`).
 | `blink_plus.stop_live_view` | Ends what `start_live_view` keeps open and closes the camera's live session. |
 | `blink_plus.play_audio` | Plays an audio file (`file_path`, any format PyAV reads: MP3, WAV, M4A …, at most 8 MB, the first 60 seconds) through the camera speaker. The live view must be open; if it is still starting, the action waits up to 20 seconds for it. The file must be in a folder Home Assistant allows (a media folder or `allowlist_external_dirs`). |
 
+While a camera's live view is open, its camera image (the still that dashboards, `camera.snapshot`, image analysis and wall displays fetch) is a frame of the live view, at most one second old, instead of Blink's last stored still. The image never starts a live view; without one it stays Blink's still.
+
 Each camera entity has a `live_view_state` attribute (`idle`, `starting`, `streaming`) and `live_view_last_error`, so a script can wait for the live view:
 
 ```yaml

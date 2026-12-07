@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- While a live view is open, the camera image is a frame of the live view instead of Blink's last stored still. Dashboards, `camera.snapshot`, image analysis and wall displays that fetch stills (for example while their own stream is still starting) see the live scene. The image never starts a live view; without one it stays Blink's still. Contributed by Sebastian Kornehl (@skornehl).
+
 ## 1.5.0 - 2026-11-28
 
 More languages for the markets where Blink is sold. English, German and French are unchanged.
