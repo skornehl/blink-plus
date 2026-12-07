@@ -7,7 +7,7 @@ Open an issue describing the camera model, HA version, integration version, and 
 Use Python 3.14 in a virtual environment:
 
 ```sh
-pip install pytest-homeassistant==2026.11.1 blinkpy==0.25.9 numpy==2.3.2 av==19.0.0 ha-ffmpeg==3.2.2 PyTurboJPEG==1.8.3
+pip install pytest-homeassistant==2026.11.1 blinkpy==0.26.0 numpy==2.3.2 av==19.0.0 ha-ffmpeg==3.2.2 PyTurboJPEG==1.8.3
 python -m unittest discover -s tests -v
 PYTHONPATH=. pytest -q tests/ha --asyncio-mode=auto -p no:respx -o asyncio_default_fixture_loop_scope=function
 ```
