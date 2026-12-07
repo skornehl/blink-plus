@@ -1,6 +1,6 @@
 # How Blink Plus works
 
-Blink Plus is a single Home Assistant config-entry integration requiring `blinkpy>=0.25.9` (tested with 0.25.9; HA may select a newer compatible dependency). HA owns credentials, polling, entities, stream players, and media browsing. No separate relay service, Android app, external container, or exposed network port is required.
+Blink Plus is a single Home Assistant config-entry integration requiring `blinkpy>=0.25.9` (tested with 0.25.9 and 0.26.0; HA may select a newer compatible dependency). HA owns credentials, polling, entities, stream players, and media browsing. No separate relay service, Android app, external container, or exposed network port is required.
 
 ## Setup and lifecycle
 
@@ -23,7 +23,7 @@ Each camera receives an ephemeral TCP listener bound to loopback. The upstream l
 
 The relay scopes a compatibility fix to each connection, validates payload lengths, bounds client writes, and cleans up disconnects. Session duration and reconnect cooldown constrain repeated cloud/camera use. HA's per-camera preload setting is forced off for these streams, so a stream with no viewer idles out instead of restarting. Native video preserves the camera's actual resolution and frame rate; HA stream probing and HLS buffering still contribute to startup time.
 
-The native transport inherits blinkpy 0.25.9's IMMI TLS behavior, including its disabled certificate verification on that live connection. REST requests use HA's aiohttp session. This implementation does not claim end-to-end verified TLS for the native live transport.
+The native transport inherits blinkpy's IMMI TLS behavior (unchanged from 0.25.9 to 0.26.0), including its disabled certificate verification on that live connection. REST requests use HA's aiohttp session. This implementation does not claim end-to-end verified TLS for the native live transport.
 
 The relay builds on blinkpy's live stream object, which is not a stable public interface, and Home Assistant decides which blinkpy version is installed. Before starting a session the relay checks that the object still has the parts it uses; if not, live view fails with a clear `incompatible_blinkpy` error instead of misbehaving. A contract test and a CI job against the newest blinkpy release give early warning.
 
@@ -33,7 +33,7 @@ The relay builds on blinkpy's live stream object, which is not a stable public i
 
 ## Two-way talk
 
-The live-view API's per-session `liveview_token` must populate the 64-byte token field in the IMMI authentication header. Blinkpy 0.25.9 fills that field with zeros, which can receive video while leaving talk silent when the Blink app is closed. The relay retains the response token and overrides the header on its own stream instance. The token stays in memory. The app-like setup also appends the initial IMMI keepalive (type 0x0a, sequence 0), uses fixed speaker control ID 3 to start and 4 to stop, and waits for a fresh empty type 0x18 reply before sending audio. The complete sequence was audibly verified through the HA endpoint with the app closed. Token insertion alone stayed silent in that endpoint test. Responses without a token retain blinkpy's receive-only behavior.
+The live-view API's per-session `liveview_token` must populate the 64-byte token field in the IMMI authentication header. Blinkpy 0.25.9 fills that field with zeros, which can receive video while leaving talk silent when the Blink app is closed; blinkpy 0.26.0 writes the token itself. The relay retains the response token and overrides the header on its own stream instance, so the header is the same on either version (on 0.26.0 it rewrites identical bytes). The token stays in memory. The app-like setup also appends the initial IMMI keepalive (type 0x0a, sequence 0), uses fixed speaker control ID 3 to start and 4 to stop, and waits for a fresh empty type 0x18 reply before sending audio. The complete sequence was audibly verified through the HA endpoint with the app closed. Token insertion alone stayed silent in that endpoint test. Responses without a token retain blinkpy's receive-only behavior.
 
 `/api/blink_plus/talk/<camera entity id>` (POST, authenticated, entity control permission) speaks audio to the camera through an open live session. The body is a stream of ADTS AAC frames (AAC-LC, 16 kHz, mono); the view splits it into frames and writes each to the camera's live connection as an IMMI talk packet (message type `0x05`), the same way pan/tilt commands are written. Live view must be open (the relay session active), exactly as in the Blink app, where talk works only during live view. The camera's own microphone audio arrives the other way, muxed into the native video. A client captures a microphone and transcodes it to this format (for example with ffmpeg); the integration does not re-encode.
 
