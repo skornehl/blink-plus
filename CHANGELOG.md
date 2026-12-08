@@ -3,6 +3,7 @@
 ## Unreleased
 
 - While a live view is open, the camera image is a frame of the live view instead of Blink's last stored still. Dashboards, `camera.snapshot`, image analysis and wall displays that fetch stills (for example while their own stream is still starting) see the live scene. The image never starts a live view; without one it stays Blink's still. Contributed by Sebastian Kornehl (@skornehl).
+- Cameras and Blink systems removed from the Blink account are removed from Home Assistant, with their entities, the next time Blink Plus starts (restart or reload). Nothing is removed when Blink's answer is incomplete. A device that is no longer in the account can also be deleted on its device page. The sidebar page and the card picker skip entities Home Assistant only restored from its registry, so a removed camera no longer shows there (#13). Contributed by Sebastian Kornehl (@skornehl).
 
 ## 1.5.0 - 2026-11-28
 

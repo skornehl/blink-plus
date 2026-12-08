@@ -17,6 +17,12 @@ function tr(hass, text, values) {
 }
 if (!window.blinkPlusTranslations) import("./blink-plus-i18n.js").catch(() => {});
 
+// A state Home Assistant only restored from the entity registry: nothing set it up this time,
+// for example a camera that was removed from the Blink account.
+function restored(state) {
+  return Boolean(state && state.attributes && state.attributes.restored === true);
+}
+
 class BlinkPlusPanel extends HTMLElement {
   constructor() {
     super();
@@ -79,7 +85,8 @@ class BlinkPlusPanel extends HTMLElement {
     const hass = this._hass;
     const registry = hass.entities || {};
     return Object.keys(hass.states)
-      .filter((id) => id.startsWith(domain + ".") && registry[id] && registry[id].platform === "blink_plus" && !registry[id].hidden)
+      .filter((id) => id.startsWith(domain + ".") && registry[id] && registry[id].platform === "blink_plus" &&
+        !registry[id].hidden && !restored(hass.states[id]))
       .sort((a, b) => this.label(a).localeCompare(this.label(b)));
   }
 

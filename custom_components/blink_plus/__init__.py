@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import voluptuous as vol
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -201,3 +202,11 @@ async def async_unload_entry(hass, entry):
         await async_update_panel(hass, skip=entry)
         return True
     return False
+
+
+async def async_remove_config_entry_device(hass, entry, device):
+    """Delete button on a device page: only for a device the account no longer has."""
+    if entry.state is not ConfigEntryState.LOADED:
+        # Not loaded: there is no telling what the account still has.
+        return False
+    return entry.runtime_data.device_removable(device)

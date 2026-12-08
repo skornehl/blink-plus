@@ -31,6 +31,7 @@ try:
 except ImportError:  # A blinkpy without these keeps using its own startup.
     OAUTH_TOKEN_URL = None
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 import logging
@@ -64,6 +65,36 @@ SNAPSHOT_WAIT_SECONDS = 45
 # minutes after it started, so this is much longer than one poll.
 CLIP_LOOKBACK_SECONDS = 1800
 CLIP_TIMEOUT_SECONDS = 20
+# The lists in Blink's overview (homescreen) naming the account's systems and devices.
+OVERVIEW_LISTS = ("networks", "sync_modules", "cameras", "owls", "doorbells")
+
+
+def listed_devices(homescreen):
+    """Device identifiers of the systems and cameras Blink's overview lists.
+
+    None when one of the lists is missing (an error answer, or blinkpy's
+    no_owls): then the overview is not a full picture of the account.
+    """
+    if not isinstance(homescreen, dict) or not all(
+        isinstance(homescreen.get(kind), list) for kind in OVERVIEW_LISTS
+    ):
+        return None
+    found = set()
+    for kind in OVERVIEW_LISTS:
+        for device in homescreen[kind]:
+            if not isinstance(device, dict):
+                continue
+            network = device.get("id" if kind == "networks" else "network_id")
+            if network is not None:
+                found.add(f"network_{network}")
+            if kind != "networks" and device.get("serial"):
+                found.add(str(device["serial"]))
+    return found
+
+
+def own_identifiers(device):
+    """The Blink Plus identifiers of a device registry entry."""
+    return {value for domain, value in device.identifiers if domain == DOMAIN}
 
 
 def newest_clips(rows):
@@ -324,8 +355,48 @@ class BlinkCoordinator(DataUpdateCoordinator):
             raise ConfigEntryAuthFailed("Blink authentication expired") from err
         except (TokenRefreshFailed, ClientError, TimeoutError, OSError) as err:
             raise UpdateFailed("Cannot reach Blink") from err
+        self.remove_stale_devices()
         await self.note_clips()
         return {str(c.serial): c.attributes for c in self.api.cameras.values()}
+
+    @property
+    def archive_device(self):
+        """Identifier of the clip archive's device (sensor.py): not a Blink device."""
+        return f"{self.entry.entry_id}_archive"
+
+    def devices_in_account(self):
+        """Identifiers of the cameras and systems set up or listed in Blink's overview."""
+        set_up = {str(c.serial) for c in self.api.cameras.values()}
+        set_up |= {f"network_{s.network_id}" for s in self.api.sync.values()}
+        return set_up | (listed_devices(self.api.homescreen) or set())
+
+    def remove_stale_devices(self):
+        """Remove the devices of cameras and systems that are no longer in the account.
+
+        blinkpy reads the account's cameras and systems when it starts, so a camera
+        removed in the Blink app goes the next time the integration starts. Nothing
+        is removed without a full overview from Blink or without any camera set up:
+        such an answer is more likely a hiccup than an empty account.
+        """
+        if not self.api.cameras or listed_devices(self.api.homescreen) is None:
+            return
+        keep = self.devices_in_account() | {self.archive_device}
+        registry = dr.async_get(self.hass)
+        for device in dr.async_entries_for_config_entry(registry, self.entry.entry_id):
+            ids = own_identifiers(device)
+            if ids and not ids & keep:
+                logging.getLogger(__name__).info(
+                    "Removing %s, which is no longer in the Blink account",
+                    device.name_by_user or device.name,
+                )
+                registry.async_remove_device(device.id)
+
+    def device_removable(self, device):
+        """Whether a device may be deleted by hand: not while the account has it."""
+        ids = own_identifiers(device)
+        if self.archive_device in ids:
+            return not (self.archive is not None and self.archive.enabled)
+        return not ids & self.devices_in_account()
 
     def _remember_clips(self, found):
         for name, when in found.items():

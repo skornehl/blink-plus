@@ -224,4 +224,34 @@ assert.match(renamed.panel, /Home: scharf/);
 
 // A language without translations stays English.
 assert.match(shown("nl", true).card, /New picture/);
+
+// Entities Home Assistant only restored from its registry (a camera and a system removed from the
+// Blink account): no card, no arm button, and the card picker does not suggest the camera.
+{
+  const {registry, run} = page();
+  run("blink-plus-camera-card.js");
+  run("blink-plus-panel.js");
+  const base = hass("en");
+  const gone = (entity_id, friendly_name) =>
+    ({entity_id, state: "unavailable", attributes: {restored: true, friendly_name}});
+  const withGone = {
+    ...base,
+    entities: {
+      ...base.entities,
+      "camera.old_porch": {device_id: "d2", platform: "blink_plus"},
+      "switch.cabin_armed": {device_id: "n2", platform: "blink_plus"},
+    },
+    states: {
+      "camera.old_porch": gone("camera.old_porch", "Old porch"),
+      "switch.cabin_armed": gone("switch.cabin_armed", "Cabin Armed"),
+      ...base.states,
+    },
+  };
+  const panel = new (registry.get("blink-plus-panel"))();
+  panel.connectedCallback();
+  panel.hass = withGone;
+  assert.deepStrictEqual([...panel.cards.keys()], ["camera.front_door"]);
+  assert.deepStrictEqual([...panel.armButtons.keys()], ["switch.home_armed"]);
+  assert.strictEqual(registry.get("blink-plus-camera-card").getStubConfig(withGone).entity, "camera.front_door");
+}
 console.log("frontend smoke test OK");

@@ -140,6 +140,8 @@ Download the latest version in HACS / Marketplace, restart Home Assistant and re
 
 Open **Blink Plus** in the sidebar, or add the **Blink Plus camera** card to a dashboard, to view live video with all of a camera's controls. A camera entity in any other Home Assistant card also works. Use **Take snapshot** for a fresh still; viewing the cached image does not itself request a new snapshot.
 
+A camera or Blink system you remove in the Blink app disappears from Home Assistant and from the Blink Plus page the next time Blink Plus starts (restart Home Assistant or reload the integration). Cameras you add show up the same way.
+
 Press **Record local clip** to save an MP4. By default, files go into the first configured HA media directory under `blink_plus`. Local recordings persist and have no automatic retention policy. The camera's `last_local_recording` attribute identifies the most recent saved file.
 
 Open **Media > Blink cloud clips**, choose your account, then a camera. This lists existing cloud clips available to your Blink account; it does not add cloud recording entitlement or browse Sync Module USB storage (see the USB clip archive in [Configuration](docs/CONFIGURATION.md#usb-clip-archive)). Local recording and Blink cloud storage are separate features.

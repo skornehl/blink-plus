@@ -154,7 +154,9 @@ class BlinkPlusCameraCard extends HTMLElement {
   }
 
   static getStubConfig(hass) {
-    const camera = Object.keys(hass?.states || {}).find((id) => id.startsWith("camera."));
+    // Not a camera whose state Home Assistant only restored (one removed from the account, say).
+    const states = hass?.states || {};
+    const camera = Object.keys(states).find((id) => id.startsWith("camera.") && states[id]?.attributes?.restored !== true);
     return {entity: camera || "camera.example_camera"};
   }
 
